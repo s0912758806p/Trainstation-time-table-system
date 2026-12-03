@@ -3,7 +3,9 @@
 版本號依 [語意化版本](https://semver.org/lang/zh-TW/)：大改版升主版號，新功能升次版號，修正升修訂號。
 每個版本會在 GitHub 打上對應的 tag 並發佈 Release。
 
-## [未發布]
+## [2.1.0] — 2026-12-03
+
+不需要金鑰就能顯示真實的臺鐵時刻（[#37](https://github.com/s0912758806p/Trainstation-time-table-system/pull/37)）。
 
 ### 資料
 - **改用臺鐵開放資料，不需要金鑰**：時刻表、停靠站與車站清單都是真實資料（今天起約兩個月），取代原本預設的模擬資料；設定 TDX 金鑰時仍優先使用 TDX。
@@ -61,5 +63,6 @@
 - 部署到 Vercel。
 - 2026-03：統一淺色主題並加入深色模式切換。
 
+[2.1.0]: https://github.com/s0912758806p/Trainstation-time-table-system/releases/tag/v2.1.0
 [2.0.0]: https://github.com/s0912758806p/Trainstation-time-table-system/releases/tag/v2.0.0
 [1.0.0]: https://github.com/s0912758806p/Trainstation-time-table-system/tree/85e72ad
