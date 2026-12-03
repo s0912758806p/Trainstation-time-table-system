@@ -1,6 +1,6 @@
 /**
  * 模擬路網：車站、路線里程與每日班次樣板。
- * 站碼沿用臺鐵實際站碼，未來切換到 TDX 時網址（/stations/1000）仍然有效。
+ * 站碼沿用臺鐵實際站碼，切換到臺鐵開放資料或 TDX 時網址（/stations/1000）仍然有效。
  * 里程為近似值，只用來推算行車時間與票價。
  */
 import type { Region, Station, TrainTypeKey } from '../types';
