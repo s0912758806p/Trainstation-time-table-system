@@ -5,10 +5,14 @@
  *
  * 會先 build，再以模擬資料（USE_MOCK=true）在 :3100 啟動正式建置，並把伺服器與瀏覽器的時間
  * 固定在「明天 08:30（臺灣時間）」，讓看板與查詢結果每次截圖都一致。
- * 登入使用模擬帳號（任何帳密都能登入），畫面上不會出現真實個資。
+ * 登入使用「用示範帳號登入」（demo@example.com／示範旅客），畫面上不會出現真實個資。
+ *
+ * 最後用剛拍好的首頁截圖產生網站的分享預覽圖與 iOS 主畫面圖示：
+ *   app/opengraph-image.png（1200×630，貼連結到 LINE、LinkedIn、Slack 時顯示）
+ *   app/apple-icon.png（180×180，由 app/icon.svg 轉成）
  */
 import { spawn, execSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { chromium, devices } from '@playwright/test';
 
 const PORT = 3100;
@@ -67,13 +71,12 @@ async function main() {
     await shot(await open(desktop, `/trains/101?${TRIP}`), 'train');
     await shot(await open(desktop, '/stations/1000'), 'station');
     await shot(await open(desktop, '/help'), 'help');
+    await shot(await open(desktop, '/about'), 'about');
 
     // 登入（模擬帳號）→ 訂票 → 完成 → 我的訂單
     const login = await open(desktop, `/login?next=${encodeURIComponent(`/booking?train=101&${TRIP}`)}`);
     await shot(login, 'login');
-    await login.getByLabel('電子郵件').fill('demo@example.com');
-    await login.getByLabel('密碼').fill('demo-password');
-    await login.getByRole('button', { name: '登入', exact: true }).click();
+    await login.getByRole('button', { name: '用示範帳號登入' }).click();
     await login.getByRole('heading', { name: '填寫訂票資料' }).waitFor();
     await login.getByLabel('姓名').fill('示範旅客');
     await login.getByRole('button', { name: '增加全票' }).click();
@@ -96,11 +99,51 @@ async function main() {
     await shot(await open(mobile, `/search?from=1000&to=4400&date=${DAY}`), 'mobile-search');
     await shot(await open(mobile, `/trains/101?${TRIP}`), 'mobile-train');
 
+    await brandAssets(browser);
     await browser.close();
-    console.log(`screenshots saved to ${OUT}/`);
+    console.log(`screenshots saved to ${OUT}/; app/opengraph-image.png and app/apple-icon.png updated`);
   } finally {
     server.kill();
   }
+}
+
+/** 分享預覽圖與 iOS 主畫面圖示（只用本機檔案，不連外） */
+async function brandAssets(browser) {
+  const icon = readFileSync('app/icon.svg', 'utf8');
+  const home = readFileSync(`${OUT}/home.png`).toString('base64');
+  const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+
+  await page.setContent(`<!doctype html><meta charset="utf-8"><style>
+    * { margin: 0; box-sizing: border-box; }
+    body { width: 1200px; height: 630px; overflow: hidden; background: #0b2545; color: #fff;
+      font-family: 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif; position: relative; }
+    .stripe { position: absolute; left: 0; right: 0; bottom: 0; height: 10px; background: #c2410c; }
+    .text { position: absolute; left: 72px; top: 76px; width: 520px; display: flex; flex-direction: column; gap: 22px; }
+    .brand { display: flex; align-items: center; gap: 18px; }
+    .brand svg { width: 72px; height: 72px; }
+    .brand b { font-size: 60px; font-weight: 900; letter-spacing: .04em; }
+    .brand small { display: block; font-size: 18px; color: #b9c8dc; letter-spacing: .2em; font-weight: 600; }
+    h1 { font-size: 40px; font-weight: 800; line-height: 1.35; }
+    .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+    .chips span { font-size: 20px; font-weight: 600; padding: 8px 16px; border-radius: 999px; background: rgb(255 255 255 / .1); color: #dbe6f3; }
+    .foot { position: absolute; left: 72px; bottom: 44px; font-size: 20px; color: #b9c8dc; }
+    .shot { position: absolute; left: 640px; top: 70px; width: 720px; border-radius: 16px; box-shadow: 0 30px 60px rgb(0 0 0 / .45);
+      border: 1px solid rgb(255 255 255 / .15); }
+  </style>
+  <div class="text">
+    <div class="brand">${icon}<div><b>台鐵時刻</b><small>TRAIN TIMETABLE</small></div></div>
+    <h1>查時刻、比票價、<br>模擬線上訂票</h1>
+    <div class="chips"><span>Next.js 16</span><span>React 19</span><span>TypeScript</span><span>Playwright E2E</span><span>CI/CD</span></div>
+  </div>
+  <div class="foot">個人作品集・非官方系統・使用模擬資料</div>
+  <img class="shot" src="data:image/png;base64,${home}">
+  <div class="stripe"></div>`);
+  await page.screenshot({ path: 'app/opengraph-image.png' });
+
+  await page.setViewportSize({ width: 180, height: 180 });
+  await page.setContent(`<!doctype html><style>*{margin:0}body{width:180px;height:180px;background:#c2410c}svg{width:180px;height:180px}</style>${icon.replace('rx="14"', 'rx="0"')}`);
+  await page.screenshot({ path: 'app/apple-icon.png' });
+  await page.close();
 }
 
 main().catch((err) => {

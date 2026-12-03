@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('手機版版面', () => {
-  for (const path of ['/', '/search?from=1000&to=4400', '/stations/1000', '/help', '/login']) {
+  for (const path of ['/', '/search?from=1000&to=4400', '/stations/1000', '/help', '/login', '/about']) {
     test(`${path} 沒有水平捲動`, async ({ page }) => {
       await page.goto(path);
       await page.waitForLoadState('networkidle');

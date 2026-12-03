@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { AUTHOR_URL, REPO_URL } from '@/lib/constants';
 import { getSession } from '@/lib/session';
 import { tdxConfigured } from '@/lib/tdx/client';
 import { TrainIcon } from './icons';
@@ -28,11 +29,18 @@ export async function TopBar() {
 export function Footer() {
   const source = tdxConfigured() ? 'tdx' : 'mock';
   return (
-    <footer className="wrap pt-7 pb-28 md:pb-9 text-[13px] text-muted">
-      {source === 'tdx'
-        ? '時刻資料來源：交通部 TDX 運輸資料流通服務。訂票與訂單為展示用模擬流程。'
-        : '本系統使用模擬資料，僅供展示，非官方訂票系統。'}
-      {' · '}© {new Date().getFullYear()} 台鐵時刻
+    <footer className="wrap flex flex-col gap-2 pt-7 pb-28 md:pb-9 text-[13px] text-muted">
+      <nav aria-label="關於本站" className="flex flex-wrap gap-x-4 gap-y-1 font-semibold">
+        <Link className="text-link" href="/about">關於這個作品</Link>
+        <a className="text-link" href={REPO_URL} target="_blank" rel="noopener noreferrer">GitHub 原始碼</a>
+        <a className="text-link" href={AUTHOR_URL} target="_blank" rel="noopener noreferrer">作者</a>
+      </nav>
+      <p>
+        {source === 'tdx'
+          ? '時刻資料來源：交通部 TDX 運輸資料流通服務。訂票與訂單為展示用模擬流程。'
+          : '本系統使用模擬資料，僅供展示，非官方訂票系統。'}
+        {' · '}© {new Date().getFullYear()} 台鐵時刻
+      </p>
     </footer>
   );
 }
