@@ -80,6 +80,7 @@ export default function AboutPage() {
       <section className="flex flex-col gap-2" aria-labelledby="more">
         <h2 id="more" className="text-xl font-extrabold">更多資訊</h2>
         <ul className="flex flex-col gap-1.5 text-ink2">
+          <li><a className="font-semibold text-link" href={`${REPO_URL}/blob/release/docs/architecture.md`} target="_blank" rel="noopener noreferrer">架構與技術決策</a>：架構圖、資料流程，以及每個決定的取捨</li>
           <li><a className="font-semibold text-link" href={`${REPO_URL}/blob/release/docs/daily-check.md`} target="_blank" rel="noopener noreferrer">每日檢查紀錄</a>：正式站每天的回應狀態與時間</li>
           <li><a className="font-semibold text-link" href={`${REPO_URL}/issues`} target="_blank" rel="noopener noreferrer">回報問題或建議</a></li>
           <li>作者：<a className="font-semibold text-link" href={AUTHOR_URL} target="_blank" rel="noopener noreferrer">Gorman（GitHub）</a></li>

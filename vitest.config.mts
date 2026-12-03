@@ -17,5 +17,13 @@ export default defineConfig({
     restoreMocks: true,
     unstubGlobals: true,
     unstubEnvs: true,
+    // npm run test:coverage：只統計單元測試負責的伺服器端與純邏輯（lib/ 與 proxy.ts）；
+    // 畫面元件由 Playwright 端對端測試涵蓋，不列入這裡的覆蓋率。
+    coverage: {
+      provider: 'v8',
+      include: ['lib/**/*.ts', 'proxy.ts'],
+      exclude: ['lib/stores/**', 'lib/session.ts'],
+      reporter: ['text-summary', 'html'],
+    },
   },
 });
