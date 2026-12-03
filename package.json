@@ -1,6 +1,6 @@
 {
   "name": "trainstation-time-table-system",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "description": "台鐵時刻查詢與訂票系統（Next.js + TDX，支援模擬資料）",
   "scripts": {
