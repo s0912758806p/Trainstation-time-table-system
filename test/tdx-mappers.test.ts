@@ -5,10 +5,10 @@ describe('TDX mappers', () => {
   it('mapStation normalises 台→臺 and infers the region from the city', () => {
     const s = mapStation({
       StationID: '4400', StationName: { Zh_tw: '高雄', En: 'Kaohsiung' },
-      StationAddress: '高雄市三民區', StationClass: '0', LocationCity: '高雄市',
+      StationAddress: '80747高雄市三民區建國二路318號', StationClass: '0',
     });
-    expect(s).toMatchObject({ id: '4400', name: '高雄', grade: '特等站', region: 'south' });
-    expect(mapStation({ StationID: '1', StationName: { Zh_tw: '台東' }, LocationCity: '台東縣' }))
+    expect(s).toMatchObject({ id: '4400', name: '高雄', city: '高雄市', grade: '特等站', region: 'south' });
+    expect(mapStation({ StationID: '1', StationName: { Zh_tw: '台東' }, StationAddress: '台東縣台東市岩灣里' }))
       .toMatchObject({ name: '臺東', city: '臺東縣', region: 'east', grade: '車站' });
   });
 
@@ -37,13 +37,24 @@ describe('TDX mappers', () => {
     expect(() => mapTrain({ TrainInfo: { TrainNo: '1' }, StopTimes: [] })).toThrow();
   });
 
-  it('pickFare: express gets the highest adult fare, commuter the lowest, null when none', () => {
+  it('pickFare uses the fare of the matching TDX train type (adult, one-way, not business class)', () => {
+    const fares: TdxFare[] = [
+      { TrainType: 3, Fares: [{ TicketType: 1, FareClass: 1, CabinClass: 1, Price: 843 }, { TicketType: 1, FareClass: 1, CabinClass: 2, Price: 1200 }, { TicketType: 1, FareClass: 3, Price: 422 }] },
+      { TrainType: 4, Fares: [{ TicketType: 1, FareClass: 1, Price: 650 }] },
+      { TrainType: 6, Fares: [{ TicketType: 1, FareClass: 1, CabinClass: 3, Price: 543 }] },
+    ];
+    expect(pickFare(fares, 'zq')).toBe(843);
+    expect(pickFare(fares, 'jg')).toBe(650);
+    expect(pickFare(fares, 'qj')).toBe(543);
+  });
+
+  it('pickFare falls back to ranking when no record has the train type: express highest, commuter lowest, null when none', () => {
     const fares: TdxFare[] = [{
       Fares: [
         { TicketType: 1, FareClass: 1, Price: 843 },
         { TicketType: 1, FareClass: 1, Price: 650 },
         { TicketType: 1, FareClass: 1, Price: 543 },
-        { TicketType: 1, FareClass: 2, Price: 422 }, // 孩童票，不採用
+        { TicketType: 1, FareClass: 3, Price: 422 }, // 孩童票（FareClass 3），不採用
       ],
     }];
     expect(pickFare(fares, 'zq')).toBe(843);

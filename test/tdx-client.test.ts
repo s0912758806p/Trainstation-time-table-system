@@ -49,11 +49,24 @@ describe('TDX client', () => {
   it('builds TDX paths only from well-formed parameters', async () => {
     const { TDX_PATHS } = await load();
     expect(TDX_PATHS.odTimetable('1000', '4400', '2026-12-05')).toBe('/v3/Rail/TRA/DailyTrainTimetable/OD/1000/to/4400/2026-12-05');
-    expect(TDX_PATHS.trainTimetable('123', '2026-12-05')).toBe('/v3/Rail/TRA/DailyTrainTimetable/TrainNo/123/TrainDate/2026-12-05');
+    expect(decodeURIComponent(TDX_PATHS.trainTimetable('123', '2026-12-05')))
+      .toBe("/v3/Rail/TRA/DailyTrainTimetable/TrainDate/2026-12-05?$filter=TrainInfo/TrainNo eq '123'");
     expect(() => TDX_PATHS.odTimetable('../..', '4400', '2026-12-05')).toThrow('invalid TDX station');
     expect(() => TDX_PATHS.odFare('1000', '4400?x=1')).toThrow('invalid TDX station');
     expect(() => TDX_PATHS.trainTimetable('12345', '2026-12-05')).toThrow('invalid TDX train');
     expect(() => TDX_PATHS.trainTimetable('123', '2026-12-05/..')).toThrow('invalid TDX date');
     expect(() => TDX_PATHS.liveBoard('1000/../../v2')).toThrow('invalid TDX station');
+  });
+
+  it('keeps the OData $filter of a path and adds $format', async () => {
+    const fetchMock = vi.fn(async (url: string | URL) =>
+      String(url).includes('/token') ? ok({ access_token: 'T', expires_in: 3600 }) : ok({}));
+    vi.stubGlobal('fetch', fetchMock);
+    const { tdxGet, TDX_PATHS } = await load();
+    await tdxGet(TDX_PATHS.trainTimetable('123', '2026-12-05'), 60);
+    const url = new URL(String(fetchMock.mock.calls[1][0]));
+    expect(url.pathname).toBe('/api/basic/v3/Rail/TRA/DailyTrainTimetable/TrainDate/2026-12-05');
+    expect(url.searchParams.get('$filter')).toBe("TrainInfo/TrainNo eq '123'");
+    expect(url.searchParams.get('$format')).toBe('JSON');
   });
 });

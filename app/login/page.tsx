@@ -17,9 +17,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div className="grid min-h-dvh md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <section className="relative flex flex-col justify-between gap-10 overflow-hidden bg-navy px-6 py-8 text-onnavy md:px-14 md:py-12">
         <div className="flex items-center justify-between">
-          <Link className="brand" href="/" aria-label="台鐵時刻 首頁">
+          <Link className="brand" href="/">
             <span className="brand-mark h-11 w-11"><TrainIcon size={24} /></span>
-            <span><b className="text-xl">台鐵時刻</b><small>TRAIN TIMETABLE</small></span>
+            <span><b className="text-xl">台鐵時刻</b><small>TRAIN TIMETABLE</small><span className="sr-only">（回首頁）</span></span>
           </Link>
           <span className="md:hidden"><ThemeToggle /></span>
         </div>

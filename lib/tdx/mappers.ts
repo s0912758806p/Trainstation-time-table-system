@@ -1,5 +1,6 @@
 /**
  * TDX 原始回應 → 領域型別。欄位一律以可選鏈讀取，缺欄位時丟出錯誤讓上層改用模擬資料。
+ * 欄位名稱已對照 TDX 官方 Swagger（基礎服務「公共運輸-軌道 v3」）的 TRA 回應結構（2026-12-03）。
  */
 import { timeToMin } from '../format';
 import { trainTypeFromName } from '../trainTypes';
@@ -12,7 +13,6 @@ export interface TdxStation {
   StationName?: Name;
   StationAddress?: string;
   StationClass?: string;
-  LocationCity?: string;
 }
 
 export interface TdxTimetable {
@@ -24,7 +24,7 @@ export interface TdxTimetable {
     EndingStationName?: Name;
     WheelChairFlag?: number;
     BikeFlag?: number;
-    BreastFeedingFlag?: number;
+    BreastFeedFlag?: number;
   };
   StopTimes?: {
     StopSequence?: number;
@@ -36,8 +36,13 @@ export interface TdxTimetable {
 }
 
 export interface TdxFare {
-  Fares?: { TicketType?: number; FareClass?: number; Price?: number }[];
+  /** 車種簡碼：1 太魯閣、2 普悠瑪、3 自強、4 莒光、5 復興、6 區間、7 普快、10 區間快 */
+  TrainType?: number;
+  /** TicketType 1 = 一般票；FareClass 1 = 成人；CabinClass 1 標準、2 商務、3 自由座 */
+  Fares?: { TicketType?: number; FareClass?: number; CabinClass?: number; Price?: number }[];
 }
+
+const TDX_TRAIN_TYPE: Record<TrainTypeKey, number> = { tlg: 1, pym: 2, zq: 3, jg: 4, qj: 6, qjk: 10 };
 
 export interface TdxLiveBoard {
   TrainNo?: string;
@@ -61,7 +66,8 @@ const GRADE = ['特等站', '一等站', '二等站', '三等站', '簡易站', 
 
 export function mapStation(s: TdxStation): Station {
   if (!s.StationID || !s.StationName?.Zh_tw) throw new Error('TDX station missing fields');
-  const city = norm(s.LocationCity);
+  // v3 車站沒有縣市欄位，從地址開頭（可能帶郵遞區號）取出縣市
+  const city = norm(s.StationAddress).replace(/^[\d\s]+/, '').match(/^.{2}[縣市]/)?.[0] ?? '';
   return {
     id: s.StationID,
     name: norm(s.StationName.Zh_tw),
@@ -115,21 +121,25 @@ export function mapTrain(t: TdxTimetable): Train {
     services: {
       wheelchair: info.WheelChairFlag === 1,
       bike: info.BikeFlag === 1,
-      nursing: info.BreastFeedingFlag === 1,
+      nursing: info.BreastFeedFlag === 1,
     },
   };
 }
 
 /**
- * ODFare 依車種分組，各車種代碼與本系統的對應尚待以正式金鑰驗證。
- * 先採保守推估：對號快車取最高成人票價、莒光取次高、區間取最低。
+ * 從 ODFare 取這個車種的成人一般票價（排除商務艙）。
+ * 回應沒有該車種的紀錄時退回推估：對號快車取最高成人票價、莒光取次高、區間取最低。
  */
 export function pickFare(fares: TdxFare[], type: TrainTypeKey): number | null {
-  const adult = fares
+  const adultPrices = (list: TdxFare[]) => list
     .flatMap((f) => f.Fares ?? [])
-    .filter((f) => (f.TicketType ?? 1) === 1 && (f.FareClass ?? 1) === 1 && typeof f.Price === 'number')
+    .filter((f) => (f.TicketType ?? 1) === 1 && (f.FareClass ?? 1) === 1 && f.CabinClass !== 2 && typeof f.Price === 'number')
     .map((f) => f.Price as number);
-  const prices = [...new Set(adult)].sort((a, b) => b - a);
+
+  const exact = adultPrices(fares.filter((f) => f.TrainType === TDX_TRAIN_TYPE[type]));
+  if (exact.length) return Math.min(...exact);
+
+  const prices = [...new Set(adultPrices(fares))].sort((a, b) => b - a);
   if (!prices.length) return null;
   if (type === 'zq' || type === 'pym' || type === 'tlg') return prices[0];
   if (type === 'jg') return prices[Math.min(1, prices.length - 1)];

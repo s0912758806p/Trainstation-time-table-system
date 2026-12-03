@@ -11,9 +11,9 @@ export async function TopBar() {
   return (
     <header className="topbar sticky top-0 z-40">
       <div className="wrap flex min-h-16 items-center gap-6">
-        <Link className="brand" href="/" aria-label="台鐵時刻 首頁">
+        <Link className="brand" href="/">
           <span className="brand-mark"><TrainIcon /></span>
-          <span><b>台鐵時刻</b><small>TRAIN TIMETABLE</small></span>
+          <span><b>台鐵時刻</b><small>TRAIN TIMETABLE</small><span className="sr-only">（回首頁）</span></span>
         </Link>
         <NavLinks />
         <div className="ml-auto flex items-center gap-0.5">
