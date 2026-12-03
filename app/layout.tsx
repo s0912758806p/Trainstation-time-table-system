@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, JetBrains_Mono, Noto_Sans_TC } from 'next/font/google';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 import './globals.css';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
-const noto = Noto_Sans_TC({ weight: ['400', '500', '700', '900'], subsets: ['latin'], variable: '--font-noto-tc', display: 'swap', preload: false });
+// 中文用各平台內建字型（見 globals.css 的 --font-sans）：Noto Sans TC 網路字型在手機上要多下載約 1MB，拖慢首次繪製
 const mono = JetBrains_Mono({ weight: ['500', '700'], subsets: ['latin'], variable: '--font-jetbrains', display: 'swap' });
 
 const DESCRIPTION = '查詢臺鐵列車時刻、比較車種與票價，線上完成訂票。本系統為展示用途，預設使用模擬資料。';
@@ -33,7 +33,7 @@ const themeScript = `(function(){try{var t=localStorage.getItem('ts.theme');if(t
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-Hant" suppressHydrationWarning className={`${inter.variable} ${noto.variable} ${mono.variable}`}>
+    <html lang="zh-Hant" suppressHydrationWarning className={`${inter.variable} ${mono.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>

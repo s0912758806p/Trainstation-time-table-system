@@ -18,7 +18,8 @@ export function NextTrip({ member }: { member: boolean }) {
     .filter((o) => (o.status === 'pending' || o.status === 'paid') && o.date >= today)
     .sort((a, b) => (a.date + a.dep).localeCompare(b.date + b.dep))[0];
 
-  if (!hydrated) return <section className="card h-[280px] animate-pulse" aria-busy="true" aria-label="下一趟行程載入中" />;
+  // 未登入時伺服器就知道要顯示什麼，直接輸出，不用等讀取 localStorage（避免版面跳動）
+  if (member && !hydrated) return <section className="card h-[280px] animate-pulse" aria-busy="true" aria-label="下一趟行程載入中" />;
 
   if (!member || !next) {
     return (
