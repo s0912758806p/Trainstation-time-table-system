@@ -7,6 +7,8 @@
 #    因此只在特定日期才會壞的問題（例如「明天是星期六」）也會在當天被抓到。
 # 3. 正式站有頁面不是 200 時，紀錄照寫，但本 workflow 標示為失敗（GitHub 會寄通知）。
 # 排程只會讀取預設分支（release）上的這個檔案；GitHub 的排程可能延遲數分鐘到數十分鐘。
+# 注意：本檔只經由機器人（GITHUB_TOKEN）合併進 release 時，排程沒有觸發過；修改本檔後，
+#       請由人合併 dev → release 的 PR（合併到 dev 的 PR 標題加 [skip-release]），排程才會重新註冊。
 name: Daily Check
 on:
   schedule:
