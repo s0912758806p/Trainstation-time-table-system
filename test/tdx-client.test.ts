@@ -45,4 +45,15 @@ describe('TDX client', () => {
     const { tdxGet } = await load();
     await expect(tdxGet('/v3/x', 60)).rejects.toThrow('TDX token 401');
   });
+
+  it('builds TDX paths only from well-formed parameters', async () => {
+    const { TDX_PATHS } = await load();
+    expect(TDX_PATHS.odTimetable('1000', '4400', '2026-12-05')).toBe('/v3/Rail/TRA/DailyTrainTimetable/OD/1000/to/4400/2026-12-05');
+    expect(TDX_PATHS.trainTimetable('123', '2026-12-05')).toBe('/v3/Rail/TRA/DailyTrainTimetable/TrainNo/123/TrainDate/2026-12-05');
+    expect(() => TDX_PATHS.odTimetable('../..', '4400', '2026-12-05')).toThrow('invalid TDX station');
+    expect(() => TDX_PATHS.odFare('1000', '4400?x=1')).toThrow('invalid TDX station');
+    expect(() => TDX_PATHS.trainTimetable('12345', '2026-12-05')).toThrow('invalid TDX train');
+    expect(() => TDX_PATHS.trainTimetable('123', '2026-12-05/..')).toThrow('invalid TDX date');
+    expect(() => TDX_PATHS.liveBoard('1000/../../v2')).toThrow('invalid TDX station');
+  });
 });

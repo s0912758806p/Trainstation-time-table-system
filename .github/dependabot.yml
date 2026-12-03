@@ -1,0 +1,30 @@
+# Dependabot 每週檢查一次套件與 GitHub Actions 的新版本，開 PR 到 dev（之後照一般流程：
+# 手動合併到 dev → CI 通過自動合併到 release → 手動部署到 main）。
+# - npm 的小版本與修補版更新合併成一個 PR，減少雜訊；大版本更新各自一個 PR。
+# - GitHub Actions 已鎖定到 commit SHA，Dependabot 會一併更新 SHA 與後面的版本註解。
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Taipei
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: dev
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Taipei
+    groups:
+      github-actions:
+        patterns: ['*']

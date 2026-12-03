@@ -109,6 +109,7 @@
 - **密碼不會被傳送或保存。** 登入時輸入的密碼只用來檢查長度，不會離開你的瀏覽器。即便如此，仍請不要輸入你在其他網站使用的密碼。
 - **登入狀態**只保存姓名和電子郵件，放在只有本網站能讀取的 cookie 中，並不是真正的帳號。
 - **登入後只會回到本網站的頁面**，不會被帶到其他網站。
+- **網站不會被其他網站嵌入**，也不會載入任何外部的程式或追蹤工具，不會要求使用相機、麥克風或定位。
 
 ## 回報問題
 
@@ -174,10 +175,13 @@ Server Components / Server Actions
 ### 安全設計
 
 - **金鑰只在伺服器端**：`lib/tdx/client.ts` 匯入 `server-only`，金鑰不會送到瀏覽器。CI 與建置都不需要任何 secret，一律使用模擬資料。
+- **安全標頭**（`next.config.ts`）：所有回應都帶 Content-Security-Policy（只允許本站資源、`frame-ancestors 'none'`、`form-action 'self'`、`object-src 'none'`）、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin`、`Permissions-Policy`（關閉相機、麥克風、定位等）與 `Cross-Origin-Opener-Policy`；HSTS 由 Vercel 提供。CSP 的 `script-src` 保留 `'unsafe-inline'`，因為 Next.js 會輸出 inline script，改用 nonce 會讓所有頁面變成動態渲染。端對端測試會檢查這些標頭。
+- **TDX 路徑參數檢查**：車站（4 位數字）、車次（1–4 位數字）、日期（YYYY-MM-DD）格式不符時不會呼叫 TDX，直接改用模擬資料，避免網址參數（例如 `../`）改寫 API 路徑。
 - **Session cookie**：`ts_session` 設定 `HttpOnly`、`SameSite=Lax`，正式環境加上 `Secure`；內容只有顯示名稱、電子郵件與訪客旗標，不是憑證。
 - **路由保護**：`proxy.ts` 會把沒有會員身分的訪客，從 `/booking`、`/orders`、`/account` 導向登入頁。
 - **防止開放式重新導向**：登入後的 `?next=` 只接受本站路徑（`lib/safeNext.ts`），會擋下外部網址、`//host`、`/\host` 與控制字元；單元測試與端對端測試都有涵蓋。
-- **CI 權限**：workflow 只用內建的 `GITHUB_TOKEN`，每個 job 只給需要的最小權限，沒有個人存取權杖。repo 已開啟 secret scanning、push protection 與私下回報漏洞。
+- **CI 權限**：workflow 只用內建的 `GITHUB_TOKEN`，每個 job 只給需要的最小權限，沒有個人存取權杖；repo 的 workflow 預設權限為唯讀。第三方 action 一律鎖定到 commit SHA（後面註明版本），避免標籤被移動時執行到被竄改的程式碼。
+- **套件更新**：`.github/dependabot.yml` 每週一檢查 npm 套件與 GitHub Actions 的新版本並開 PR 到 `dev`；repo 已開啟 Dependabot 弱點警示、secret scanning、push protection 與私下回報漏洞（說明見 `SECURITY.md`）。
 
 ### 測試
 
@@ -281,6 +285,7 @@ e2e/                 Playwright 端對端測試
 scripts/             截圖產生器、每日檢查
 docs/screenshots/    本 README 使用的截圖
 docs/daily-check.md  每日檢查紀錄（由 workflow 自動更新）
+SECURITY.md          安全政策與漏洞回報方式
 ```
 
 ## 授權與聲明
