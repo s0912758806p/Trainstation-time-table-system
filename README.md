@@ -1,5 +1,9 @@
 # 台鐵時刻（Trainstation Time Table System）
 
+[![CI](https://img.shields.io/github/actions/workflow/status/s0912758806p/Trainstation-time-table-system/dev-to-release.yml?branch=dev&label=CI)](https://github.com/s0912758806p/Trainstation-time-table-system/actions/workflows/dev-to-release.yml)
+[![每日檢查](https://img.shields.io/github/actions/workflow/status/s0912758806p/Trainstation-time-table-system/daily-check.yml?label=%E6%AF%8F%E6%97%A5%E6%AA%A2%E6%9F%A5)](docs/daily-check.md)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
+
 這是一個查詢火車時刻、模擬線上訂票的網站。你可以查班次、比較車種和票價、看每一站的停靠時間，也可以體驗訂票、付款、退票的流程。電腦和手機都能用，也有深色模式。
 
 **網站入口：** [https://trainstation-time-table-gr925.vercel.app](https://trainstation-time-table-gr925.vercel.app)
@@ -10,6 +14,18 @@
 > - **不會產生真的車票，也不會真的收費。** 訂票、付款、退票都是模擬流程。
 > - **時刻表是模擬資料**，可能和實際班次不同，請不要拿來安排真實行程。要搭車請以臺鐵官方網站或車站公告為準。
 > - **請不要輸入真實密碼或個人資料。** 登入是模擬的，任何電子郵件和密碼都能登入，建議用 `name@example.com` 這類範例信箱。
+
+## 30 秒看懂這個專案
+
+> 給第一次來的訪客、面試官與開發者。網站上的 **[關於這個作品](https://trainstation-time-table-gr925.vercel.app/about)** 頁有一樣的導覽。
+
+- **兩分鐘體驗**：[查詢臺北 → 高雄](https://trainstation-time-table-gr925.vercel.app/search?from=1000&to=4400) → 打開一班車次 → 在登入頁按「**用示範帳號登入**」→ 訂票、付款、退票（全部是模擬流程）。
+- **資料拿不到也不會壞**：伺服器端串接交通部 TDX，沒有金鑰或呼叫失敗時自動改用可重現的模擬資料。
+- **Next.js 16 App Router**：Server Components 取資料、Server Actions 處理登入、proxy 保護訂票與訂單頁。
+- **測試與 CI/CD**：Vitest 單元測試、Playwright 端對端測試（桌機與手機）、README 同步測試；CI 全部通過才自動合併，每天自動檢查正式站。
+- **資安**：CSP 等安全標頭、防止登入後被導向外站、外部 API 參數檢查、Actions 鎖定版本、Dependabot。
+
+技術細節請看下方的「[給開發者](#給開發者)」。
 
 ## 網站畫面
 
@@ -29,7 +45,11 @@
 
 | 我的訂單 | 會員登入 |
 |---|---|
-| ![訂單列表依狀態分頁，右側為訂單詳情](docs/screenshots/orders.png) | ![登入頁，可登入、註冊或以訪客身分瀏覽](docs/screenshots/login.png) |
+| ![訂單列表依狀態分頁，右側為訂單詳情](docs/screenshots/orders.png) | ![登入頁，可用示範帳號一鍵登入、登入、註冊或以訪客身分瀏覽](docs/screenshots/login.png) |
+
+| 關於這個作品：快速體驗與技術亮點 | 分享預覽圖（貼連結到 LINE、LinkedIn 時顯示） |
+|---|---|
+| ![關於這個作品頁，有快速體驗步驟與技術亮點](docs/screenshots/about.png) | ![分享預覽圖：台鐵時刻標誌、標語與首頁畫面](app/opengraph-image.png) |
 
 | 深色模式 | 幫助中心 |
 |---|---|
@@ -66,7 +86,7 @@
 
 ### 3. 訂票
 1. 在查詢結果點「訂票」，或在車次詳情點「訂這班」。
-2. 如果還沒登入，網站會先帶你到登入頁；登入後會自動回到原本的訂票頁。
+2. 如果還沒登入，網站會先帶你到登入頁。按「**用示範帳號登入**」最快，不用想帳密；登入後會自動回到原本的訂票頁。
 3. 用「＋」「－」選擇各票種人數，選擇座位偏好，確認聯絡人資料後按「確認訂票」。
 4. 訂位成功後，請在 **30 分鐘內**按「立即付款（模擬）」，超過時間訂單會自動取消。
 
@@ -221,7 +241,7 @@ npm run test:e2e                  # 先建置，再以 USE_MOCK=true 在 :3100 �
 #### 重新產生截圖
 
 ```bash
-npm run screenshots          # 先建置，再輸出 docs/screenshots/*.png
+npm run screenshots          # 先建置，再輸出 docs/screenshots/*.png、分享預覽圖與 iOS 主畫面圖示
 ```
 
 `scripts/screenshots.mjs` 會：
@@ -229,7 +249,8 @@ npm run screenshots          # 先建置，再輸出 docs/screenshots/*.png
 - 以 `USE_MOCK=true` 啟動正式建置。
 - 用 `scripts/fake-clock.mjs`（只在截圖時載入）把時間固定在隔天 08:30（臺灣時間），讓看板排滿班次、每次截圖結果一致。
 - 擷取桌面版、深色模式與手機版畫面。
-- 用示範帳號 `demo@example.com` 登入，截圖中不會出現真實個資。
+- 按「用示範帳號登入」（`demo@example.com`／示範旅客），截圖中不會出現真實個資。
+- 最後用剛拍好的首頁截圖產生 `app/opengraph-image.png`（1200×630 分享預覽圖），並把 `app/icon.svg` 轉成 `app/apple-icon.png`。整個過程只讀本機檔案，不連外。
 
 ### 分支與部署
 
@@ -252,6 +273,7 @@ release ──(手動開 PR 並合併)──▶ main                            
 - **release 不會重跑 CI**：用 `GITHUB_TOKEN` 完成的合併不會觸發 `push`，所以自動合併到 `release` 時不會再跑一次 CI。Vercel 透過自己的 GitHub app 部署，不受影響。
 - **`ci.yml` 沒有 `pull_request` 觸發**：同一個 repo 的分支在推送時就已檢查，結果會顯示在 PR 上；機器人開的 PR 觸發的執行只會卡在等待核准。代價是 fork 來的 PR 不會自動跑 CI。
 - **每日檢查**：commit 作者是 repo 擁有者的 GitHub noreply 信箱，合併到 `release`（預設分支）後會算進擁有者的貢獻紀錄。用 `GITHUB_TOKEN` 推送不會觸發 `dev-to-release.yml`，所以改用 workflow_dispatch 啟動它。正式站有頁面不是 200 時，紀錄照寫，但 workflow 會標示失敗。每天會多兩次 Vercel 預覽部署（`dev` 和 `release`），不會動到正式站（`main`）。
+- **修改 `daily-check.yml` 要由人合併到 `release`**：實際觀察到，這個檔案只經由機器人（`GITHUB_TOKEN`）合併進 `release` 時，排程一次都沒有觸發；GitHub 只在有人推送到預設分支時重新註冊排程。修改這個檔案（包含 Dependabot 更新 action 版本）時，請讓合併到 `dev` 的 PR 標題帶上 `[skip-release]`，再自己合併 `dev` → `release` 的 PR。若哪天 `docs/daily-check.md` 停止更新，先檢查這一點。
 - **跳過自動合併到 release**：在 `dev` 的 commit 訊息加上 `[skip-release]`。也可以手動執行 Actions → Dev to Release → Run workflow。
 
 ### 專案結構
@@ -266,10 +288,12 @@ app/
     orders/          我的訂單
     stations/[id]/   車站資訊
     help/            幫助中心
+    about/           關於這個作品：快速體驗、技術亮點、原始碼連結
     account/         會員中心
   login/             登入／註冊／訪客
   actions/session.ts 模擬登入與登出（Server Actions）
   globals.css        設計 token（亮色／深色）與元件樣式
+  icon.svg           網站圖示；apple-icon.png、opengraph-image.png 由 npm run screenshots 產生
 components/          TopBar、SiteChrome、SearchForm、StationPicker、ResultsList、DepartureBoard、BookingForm、OrdersView…
 lib/
   data/              資料存取入口（TDX → 模擬資料備援）
