@@ -77,7 +77,7 @@ function allTrains(): Generated[] {
   return cache;
 }
 
-/** 座位狀態依「車次＋日期＋上車站」雜湊；TDX 不提供座位餘額，真實資料也沿用這個模擬值 */
+/** 座位狀態依「車次＋日期＋上車站」雜湊；臺鐵開放資料與 TDX 都沒有可用的座位餘額，真實時刻也沿用這個模擬值 */
 export function mockSeat(train: Train, date: string, fromId: string): SeatStatus {
   if (!TRAIN_TYPES[train.type].reservable) return 'free';
   const r = hash(`${train.no}|${date}|${fromId}`) % 10;
@@ -93,7 +93,7 @@ function fareFor(g: Generated, fromId: string, toId: string): number {
 }
 
 /**
- * 依模擬路網里程估算全票票價，用於 TDX 查不到票價時補值。
+ * 依模擬路網里程估算全票票價，用於 TDX 查不到票價、或臺鐵里程資料拿不到時補值。
  * 起訖站不在同一條模擬路線上時回傳 null（頁面會顯示「—」並停止訂票）。
  */
 export function estimateFare(type: TrainTypeKey, fromId: string, toId: string): number | null {

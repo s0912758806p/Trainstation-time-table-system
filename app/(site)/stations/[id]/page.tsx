@@ -20,7 +20,7 @@ export default async function StationPage({ params }: { params: Params }) {
   const { id } = await params;
   const [{ data: stations }, { data: station }] = await Promise.all([getStations(), getStation(id)]);
   if (!station) notFound();
-  const { data: board } = await getBoard(station.id);
+  const { data: board, source: boardSource } = await getBoard(station.id);
   const today = todayTW();
   const facilities = FACILITIES_BY_GRADE[station.grade] ?? DEFAULT_FACILITIES;
   const transfers = TRANSFERS[station.id] ?? DEFAULT_TRANSFERS;
@@ -50,7 +50,7 @@ export default async function StationPage({ params }: { params: Params }) {
           </section>
 
           <div className="grid gap-6 xl:grid-cols-2">
-            <DepartureBoard stationName={station.name} entries={board} updatedAt={minToTime(nowMinTW())} date={today} rows={5} />
+            <DepartureBoard stationName={station.name} entries={board} updatedAt={minToTime(nowMinTW())} date={today} rows={5} scheduled={boardSource === 'tra'} />
             <section className="card px-5 py-5 sm:px-6">
               <h3 className="h-sec mb-1">轉乘交通</h3>
               <ul>

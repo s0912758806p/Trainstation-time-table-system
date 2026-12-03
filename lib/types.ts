@@ -1,13 +1,14 @@
 /**
- * 領域型別：頁面與元件只依賴這些型別，不直接接觸 TDX 或 mock 的原始格式。
- * 資料來源（TDX / 模擬）由 lib/data 統一轉換成這些型別。
+ * 領域型別：頁面與元件只依賴這些型別，不直接接觸臺鐵開放資料、TDX 或 mock 的原始格式。
+ * 資料來源（臺鐵開放資料／TDX／模擬）由 lib/data 統一轉換成這些型別。
  */
 
 export type TrainTypeKey = 'zq' | 'pym' | 'tlg' | 'jg' | 'qjk' | 'qj';
 
 export type Region = 'north' | 'central' | 'south' | 'east';
 
-export type DataSource = 'tdx' | 'mock';
+/** tdx = 交通部 TDX、tra = 臺鐵開放資料、mock = 模擬資料 */
+export type DataSource = 'tdx' | 'tra' | 'mock';
 
 export interface Station {
   id: string;
