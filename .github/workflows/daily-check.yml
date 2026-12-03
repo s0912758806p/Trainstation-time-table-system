@@ -1,0 +1,65 @@
+# 每天檢查一次正式站，並用當天的日期跑完整 CI：
+# 1. 在 dev 上執行 scripts/daily-check.mjs，把結果寫進 docs/daily-check.md 並推回 dev。
+#    commit 的作者是 repo 擁有者的 GitHub noreply 信箱（不寫入真實 email），合併進 release 後會算進
+#    擁有者的 GitHub 貢獻紀錄。
+# 2. 用 GITHUB_TOKEN 推送不會觸發其他 workflow，所以改用 workflow_dispatch（例外，會觸發）
+#    手動啟動 dev-to-release.yml：它會先跑 ci.yml（含 E2E），通過才合併到 release。
+#    因此只在特定日期才會壞的問題（例如「明天是星期六」）也會在當天被抓到。
+# 3. 正式站有頁面不是 200 時，紀錄照寫，但本 workflow 標示為失敗（GitHub 會寄通知）。
+# 排程只會讀取預設分支（release）上的這個檔案；GitHub 的排程可能延遲數分鐘到數十分鐘。
+name: Daily Check
+on:
+  schedule:
+    - cron: '17 1 * * *' # 每天 01:17 UTC = 臺灣時間 09:17
+  workflow_dispatch:
+
+permissions:
+  contents: write # 推送紀錄到 dev
+  actions: write # 啟動 dev-to-release.yml
+
+concurrency:
+  group: daily-check
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: dev
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - name: Check production site
+        id: check
+        run: node scripts/daily-check.mjs || echo "failed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Commit record to dev
+        env:
+          OWNER: ${{ github.repository_owner }}
+          OWNER_ID: ${{ github.repository_owner_id }}
+        run: |
+          git config user.name "$OWNER"
+          git config user.email "${OWNER_ID}+${OWNER}@users.noreply.github.com"
+          git add docs/daily-check.md
+          if git diff --cached --quiet; then
+            echo "No change to record."
+            exit 0
+          fi
+          git commit -m "chore: daily check $(TZ=Asia/Taipei date +%F)"
+          git push origin HEAD:dev || { git pull --rebase origin dev && git push origin HEAD:dev; }
+
+      - name: Run CI on dev and merge to release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run dev-to-release.yml --repo "$GITHUB_REPOSITORY" --ref dev
+
+      - name: Fail if the site check failed
+        if: steps.check.outputs.failed == 'true'
+        run: |
+          echo "::error::正式站有頁面沒有回應 200，詳見 docs/daily-check.md"
+          exit 1

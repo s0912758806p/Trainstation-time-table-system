@@ -100,12 +100,16 @@
 **網站顯示的是哪裡的時間？**
 一律是臺灣時間。
 
+**網站目前正常嗎？**
+每天早上會自動檢查一次主要頁面，結果記錄在[每日檢查紀錄](docs/daily-check.md)。
+
 ## 隱私與安全
 
 - **伺服器不會儲存你輸入的資料。** 訂單、常用路線、最近查詢都只存在你的瀏覽器。
 - **密碼不會被傳送或保存。** 登入時輸入的密碼只用來檢查長度，不會離開你的瀏覽器。即便如此，仍請不要輸入你在其他網站使用的密碼。
 - **登入狀態**只保存姓名和電子郵件，放在只有本網站能讀取的 cookie 中，並不是真正的帳號。
 - **登入後只會回到本網站的頁面**，不會被帶到其他網站。
+- **網站不會被其他網站嵌入**，也不會載入任何外部的程式或追蹤工具，不會要求使用相機、麥克風或定位。
 
 ## 回報問題
 
@@ -135,7 +139,7 @@ cp .env.example .env.local   # 選用：填入 TDX 金鑰
 npm run dev                  # 開啟 http://localhost:3000
 ```
 
-其他指令：`npm run build`、`npm start`、`npm run lint`、`npm run typecheck`、`npm test`、`npm run test:watch`、`npm run test:e2e`、`npm run screenshots`。
+其他指令：`npm run build`、`npm start`、`npm run lint`、`npm run typecheck`、`npm test`、`npm run test:watch`、`npm run test:e2e`、`npm run screenshots`、`npm run daily-check`（檢查正式站並更新 `docs/daily-check.md`）。
 
 ### 環境變數
 
@@ -171,10 +175,13 @@ Server Components / Server Actions
 ### 安全設計
 
 - **金鑰只在伺服器端**：`lib/tdx/client.ts` 匯入 `server-only`，金鑰不會送到瀏覽器。CI 與建置都不需要任何 secret，一律使用模擬資料。
+- **安全標頭**（`next.config.ts`）：所有回應都帶 Content-Security-Policy（只允許本站資源、`frame-ancestors 'none'`、`form-action 'self'`、`object-src 'none'`）、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin`、`Permissions-Policy`（關閉相機、麥克風、定位等）與 `Cross-Origin-Opener-Policy`；HSTS 由 Vercel 提供。CSP 的 `script-src` 保留 `'unsafe-inline'`，因為 Next.js 會輸出 inline script，改用 nonce 會讓所有頁面變成動態渲染。端對端測試會檢查這些標頭。
+- **TDX 路徑參數檢查**：車站（4 位數字）、車次（1–4 位數字）、日期（YYYY-MM-DD）格式不符時不會呼叫 TDX，直接改用模擬資料，避免網址參數（例如 `../`）改寫 API 路徑。
 - **Session cookie**：`ts_session` 設定 `HttpOnly`、`SameSite=Lax`，正式環境加上 `Secure`；內容只有顯示名稱、電子郵件與訪客旗標，不是憑證。
 - **路由保護**：`proxy.ts` 會把沒有會員身分的訪客，從 `/booking`、`/orders`、`/account` 導向登入頁。
 - **防止開放式重新導向**：登入後的 `?next=` 只接受本站路徑（`lib/safeNext.ts`），會擋下外部網址、`//host`、`/\host` 與控制字元；單元測試與端對端測試都有涵蓋。
-- **CI 權限**：workflow 只用內建的 `GITHUB_TOKEN`，每個 job 只給需要的最小權限，沒有個人存取權杖。repo 已開啟 secret scanning、push protection 與私下回報漏洞。
+- **CI 權限**：workflow 只用內建的 `GITHUB_TOKEN`，每個 job 只給需要的最小權限，沒有個人存取權杖；repo 的 workflow 預設權限為唯讀。第三方 action 一律鎖定到 commit SHA（後面註明版本），避免標籤被移動時執行到被竄改的程式碼。
+- **套件更新**：`.github/dependabot.yml` 每週一檢查 npm 套件與 GitHub Actions 的新版本並開 PR 到 `dev`；repo 已開啟 Dependabot 弱點警示、secret scanning、push protection 與私下回報漏洞（說明見 `SECURITY.md`）。
 
 ### 測試
 
@@ -239,10 +246,12 @@ release ──(手動開 PR 並合併)──▶ main                            
 | `ci.yml` | 推送到 `dev` 以外的任何分支、手動 | lint、型別檢查、`npm test`、`npm run build`、`npm run test:e2e`（使用模擬資料，不需要金鑰） |
 | `auto-pull-request.yml` | 推送到功能分支 | 還沒有 PR 時，自動開 PR 到 `dev` |
 | `dev-to-release.yml` | 推送到 `dev`、手動 | 先執行 `ci.yml`；通過後才開 `dev` → `release` 的 PR 並合併 |
+| `daily-check.yml` | 每天臺灣時間 09:17（排程）、手動 | 檢查正式站主要頁面，把結果 commit 到 `dev` 的 `docs/daily-check.md`，再啟動 `dev-to-release.yml`（用當天日期跑完整 CI，通過才合併到 `release`） |
 
 - **權杖**：所有 workflow 都用內建的 `GITHUB_TOKEN`。需要在 repo 的 Settings → Actions → General 開啟「Allow GitHub Actions to create and approve pull requests」。
 - **release 不會重跑 CI**：用 `GITHUB_TOKEN` 完成的合併不會觸發 `push`，所以自動合併到 `release` 時不會再跑一次 CI。Vercel 透過自己的 GitHub app 部署，不受影響。
 - **`ci.yml` 沒有 `pull_request` 觸發**：同一個 repo 的分支在推送時就已檢查，結果會顯示在 PR 上；機器人開的 PR 觸發的執行只會卡在等待核准。代價是 fork 來的 PR 不會自動跑 CI。
+- **每日檢查**：commit 作者是 repo 擁有者的 GitHub noreply 信箱，合併到 `release`（預設分支）後會算進擁有者的貢獻紀錄。用 `GITHUB_TOKEN` 推送不會觸發 `dev-to-release.yml`，所以改用 workflow_dispatch 啟動它。正式站有頁面不是 200 時，紀錄照寫，但 workflow 會標示失敗。每天會多兩次 Vercel 預覽部署（`dev` 和 `release`），不會動到正式站（`main`）。
 - **跳過自動合併到 release**：在 `dev` 的 commit 訊息加上 `[skip-release]`。也可以手動執行 Actions → Dev to Release → Run workflow。
 
 ### 專案結構
@@ -273,8 +282,10 @@ lib/
 proxy.ts             保護 /booking、/orders、/account
 test/                Vitest 單元測試
 e2e/                 Playwright 端對端測試
-scripts/             截圖產生器
+scripts/             截圖產生器、每日檢查
 docs/screenshots/    本 README 使用的截圖
+docs/daily-check.md  每日檢查紀錄（由 workflow 自動更新）
+SECURITY.md          安全政策與漏洞回報方式
 ```
 
 ## 授權與聲明
