@@ -10,7 +10,8 @@ import { addDays, todayTW } from '@/lib/format';
 export const metadata: Metadata = { title: '關於這個作品' };
 
 const HIGHLIGHTS: { title: string; body: string }[] = [
-  { title: '資料拿不到也不會壞', body: '伺服器端串接交通部 TDX；沒有金鑰、呼叫失敗或回傳缺資料時，自動改用模擬資料，頁尾標示目前的資料來源。' },
+  { title: '真實時刻、不需金鑰', body: '伺服器端讀取臺鐵開放資料的每日時刻表；票價用官方里程算最短路徑，再套用從官方票價擬合的分段費率，誤差中位數約 0.3%。' },
+  { title: '資料拿不到也不會壞', body: '開放資料（或設定金鑰時的交通部 TDX）下載失敗、回傳缺資料或日期未公布時，自動改用模擬資料，頁尾標示目前的資料來源。' },
   { title: '可重現的模擬時刻表', body: '依路網里程與車次產生班次、票價與座位，同一天同一車次的結果固定，方便測試與截圖。' },
   { title: 'Next.js App Router', body: 'Server Components 取資料、Server Actions 處理登入、proxy 保護訂票與訂單頁；瀏覽器端狀態用 useSyncExternalStore 管理。' },
   { title: '測試與文件同步', body: 'Vitest 單元測試、Playwright 端對端測試（桌機與手機）；另有測試檢查 README 寫的指令、環境變數與 workflow 是否和程式一致。' },
@@ -36,7 +37,7 @@ export default function AboutPage() {
         <h1 className="text-[26px] font-black">關於這個作品</h1>
         <p className="text-ink2">
           「台鐵時刻」是一個個人作品集網站：查詢火車時刻、比較車種與票價，並模擬線上訂票。
-          這不是官方系統，不會產生車票也不會收費，時刻表預設為模擬資料。
+          這不是官方系統，不會產生車票也不會收費。時刻來自臺鐵開放資料，票價為估算、座位為模擬。
         </p>
         <div className="mt-1 flex flex-wrap gap-2.5">
           <a className="btn btn-primary" href={REPO_URL} target="_blank" rel="noopener noreferrer">在 GitHub 看原始碼</a>

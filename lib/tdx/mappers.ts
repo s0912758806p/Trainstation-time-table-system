@@ -3,8 +3,10 @@
  * 欄位名稱已對照 TDX 官方 Swagger（基礎服務「公共運輸-軌道 v3」）的 TRA 回應結構（2026-12-03）。
  */
 import { timeToMin } from '../format';
+import { cityFromAddress, norm, regionOfCity } from '../stationMeta';
+import { toStopTimes } from '../stops';
 import { trainTypeFromName } from '../trainTypes';
-import type { BoardEntry, Region, Station, StopTime, Train, TrainTypeKey } from '../types';
+import type { BoardEntry, Station, StopTime, Train, TrainTypeKey } from '../types';
 
 type Name = { Zh_tw?: string; En?: string };
 
@@ -54,20 +56,12 @@ export interface TdxLiveBoard {
   Platform?: string;
 }
 
-const norm = (s = '') => s.replace(/台/g, '臺');
-
-const REGION_BY_CITY: [RegExp, Region][] = [
-  [/宜蘭|花蓮|臺東/, 'east'],
-  [/嘉義|臺南|高雄|屏東/, 'south'],
-  [/苗栗|臺中|彰化|南投|雲林/, 'central'],
-];
-
 const GRADE = ['特等站', '一等站', '二等站', '三等站', '簡易站', '招呼站'];
 
 export function mapStation(s: TdxStation): Station {
   if (!s.StationID || !s.StationName?.Zh_tw) throw new Error('TDX station missing fields');
   // v3 車站沒有縣市欄位，從地址開頭（可能帶郵遞區號）取出縣市
-  const city = norm(s.StationAddress).replace(/^[\d\s]+/, '').match(/^.{2}[縣市]/)?.[0] ?? '';
+  const city = cityFromAddress(s.StationAddress);
   return {
     id: s.StationID,
     name: norm(s.StationName.Zh_tw),
@@ -75,35 +69,21 @@ export function mapStation(s: TdxStation): Station {
     city,
     address: norm(s.StationAddress),
     grade: GRADE[Number(s.StationClass)] ?? '車站',
-    region: REGION_BY_CITY.find(([re]) => re.test(city))?.[1] ?? 'north',
+    region: regionOfCity(city),
   };
 }
 
-/** 把跨日時間轉為遞增的絕對分鐘數 */
+/** 依停靠順序排好，跨日時間的處理交給 toStopTimes */
 function toStops(raw: NonNullable<TdxTimetable['StopTimes']>): StopTime[] {
-  let offset = 0;
-  let prev = -1;
-  return raw
+  return toStopTimes(raw
     .slice()
     .sort((a, b) => (a.StopSequence ?? 0) - (b.StopSequence ?? 0))
-    .map((st, i) => {
-      const arrRaw = st.ArrivalTime ?? st.DepartureTime ?? '00:00';
-      const depRaw = st.DepartureTime ?? arrRaw;
-      let arrMin = timeToMin(arrRaw) + offset;
-      if (arrMin < prev) { offset += 1440; arrMin += 1440; }
-      let depMin = timeToMin(depRaw) + offset;
-      if (depMin < arrMin) { offset += 1440; depMin += 1440; }
-      prev = depMin;
-      return {
-        seq: i + 1,
-        stationId: st.StationID ?? '',
-        stationName: norm(st.StationName?.Zh_tw),
-        arr: arrRaw.slice(0, 5),
-        dep: depRaw.slice(0, 5),
-        arrMin,
-        depMin,
-      };
-    });
+    .map((st) => ({
+      stationId: st.StationID ?? '',
+      stationName: norm(st.StationName?.Zh_tw),
+      arr: st.ArrivalTime,
+      dep: st.DepartureTime,
+    })));
 }
 
 export function mapTrain(t: TdxTimetable): Train {

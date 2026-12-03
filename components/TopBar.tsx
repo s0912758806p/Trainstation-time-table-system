@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { AUTHOR_URL, REPO_URL } from '@/lib/constants';
 import { getSession } from '@/lib/session';
-import { tdxConfigured } from '@/lib/tdx/client';
+import { dataProvider } from '@/lib/data';
 import { TrainIcon } from './icons';
 import { NavLinks, Notifications, UserMenu } from './SiteChrome';
 import { ThemeToggle } from './ThemeToggle';
@@ -26,8 +26,14 @@ export async function TopBar() {
   );
 }
 
+const SOURCE_NOTE = {
+  tdx: '時刻資料來源：交通部 TDX 運輸資料流通服務。訂票與訂單為展示用模擬流程，非官方訂票系統。',
+  tra: '時刻與車站資料來源：國營臺灣鐵路股份有限公司開放資料。票價為依里程估算，座位、訂票與訂單為展示用模擬流程，非官方訂票系統；資料取得失敗時改用模擬資料。',
+  mock: '本系統使用模擬資料，僅供展示，非官方訂票系統。',
+} as const;
+
 export function Footer() {
-  const source = tdxConfigured() ? 'tdx' : 'mock';
+  const source = dataProvider();
   return (
     <footer className="wrap flex flex-col gap-2 pt-7 pb-28 md:pb-9 text-[13px] text-muted">
       <nav aria-label="關於本站" className="flex flex-wrap gap-x-4 gap-y-1 font-semibold">
@@ -36,9 +42,7 @@ export function Footer() {
         <a className="text-link" href={AUTHOR_URL} target="_blank" rel="noopener noreferrer">作者</a>
       </nav>
       <p>
-        {source === 'tdx'
-          ? '時刻資料來源：交通部 TDX 運輸資料流通服務。訂票與訂單為展示用模擬流程。'
-          : '本系統使用模擬資料，僅供展示，非官方訂票系統。'}
+        {SOURCE_NOTE[source]}
         {' · '}© {new Date().getFullYear()} 台鐵時刻
       </p>
     </footer>
