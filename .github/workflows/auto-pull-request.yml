@@ -1,5 +1,6 @@
 # 功能分支推送後，自動開一個 PR 到 dev（已有 PR 時略過）。
 # 使用內建 GITHUB_TOKEN，不需要會過期的個人存取權杖。
+# Dependabot 的分支（dependabot/**）由 Dependabot 自己開 PR 到 dev，這裡略過。
 # 前提：Settings → Actions → General 勾選「Allow GitHub Actions to create and approve pull requests」。
 name: Auto Pull Request
 on:
@@ -8,6 +9,7 @@ on:
       - dev
       - main
       - release
+      - 'dependabot/**'
 
 permissions:
   contents: read
@@ -18,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 

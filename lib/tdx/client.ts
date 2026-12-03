@@ -3,6 +3,7 @@
  *
  * - 以 OAuth2 client_credentials 取得 access token，快取到過期前 60 秒。
  * - TDX_CLIENT_ID / TDX_CLIENT_SECRET 只在伺服器端讀取，絕不加 NEXT_PUBLIC_ 前綴。
+ * - 路徑參數（車站、車次、日期）先檢查格式才組進網址，格式不符直接丟錯（lib/data 會改用模擬資料）。
  * - 端點路徑依 TDX v3 Rail/TRA 文件撰寫，取得金鑰後請對照 TDX Swagger 驗證；
  *   任何呼叫失敗時 lib/data 會自動改用模擬資料。
  */
@@ -49,11 +50,28 @@ export async function tdxGet<T>(path: string, revalidate: number): Promise<T> {
   return (await res.json()) as T;
 }
 
+/**
+ * 網址路徑參數一律先檢查格式，避免使用者輸入（網址上的 from、to、車次、日期）改寫 TDX 路徑，
+ * 例如 `../`。格式不符時丟出錯誤，lib/data 會改用模擬資料。
+ */
+const PARAM = {
+  station: /^\d{4}$/,
+  train: /^\d{1,4}$/,
+  date: /^\d{4}-\d{2}-\d{2}$/,
+} as const;
+
+export function tdxParam(kind: keyof typeof PARAM, value: string): string {
+  if (!PARAM[kind].test(value)) throw new Error(`invalid TDX ${kind}: ${JSON.stringify(value).slice(0, 40)}`);
+  return value;
+}
+
 /** TDX v3 臺鐵端點；集中在這裡，方便對照官方文件調整 */
 export const TDX_PATHS = {
   stations: () => '/v3/Rail/TRA/Station',
-  odTimetable: (from: string, to: string, date: string) => `/v3/Rail/TRA/DailyTrainTimetable/OD/${from}/to/${to}/${date}`,
-  trainTimetable: (no: string, date: string) => `/v3/Rail/TRA/DailyTrainTimetable/TrainNo/${no}/TrainDate/${date}`,
-  odFare: (from: string, to: string) => `/v3/Rail/TRA/ODFare/${from}/to/${to}`,
-  liveBoard: (stationId: string) => `/v3/Rail/TRA/StationLiveBoard/Station/${stationId}`,
+  odTimetable: (from: string, to: string, date: string) =>
+    `/v3/Rail/TRA/DailyTrainTimetable/OD/${tdxParam('station', from)}/to/${tdxParam('station', to)}/${tdxParam('date', date)}`,
+  trainTimetable: (no: string, date: string) =>
+    `/v3/Rail/TRA/DailyTrainTimetable/TrainNo/${tdxParam('train', no)}/TrainDate/${tdxParam('date', date)}`,
+  odFare: (from: string, to: string) => `/v3/Rail/TRA/ODFare/${tdxParam('station', from)}/to/${tdxParam('station', to)}`,
+  liveBoard: (stationId: string) => `/v3/Rail/TRA/StationLiveBoard/Station/${tdxParam('station', stationId)}`,
 };
