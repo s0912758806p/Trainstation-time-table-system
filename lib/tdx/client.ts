@@ -4,7 +4,7 @@
  * - 以 OAuth2 client_credentials 取得 access token，快取到過期前 60 秒。
  * - TDX_CLIENT_ID / TDX_CLIENT_SECRET 只在伺服器端讀取，絕不加 NEXT_PUBLIC_ 前綴。
  * - 路徑參數（車站、車次、日期）先檢查格式才組進網址，格式不符直接丟錯（lib/data 會改用模擬資料）。
- * - 端點路徑依 TDX v3 Rail/TRA 文件撰寫，取得金鑰後請對照 TDX Swagger 驗證；
+ * - 端點路徑已對照 TDX 官方 Swagger（基礎服務「公共運輸-軌道 v3」，2026-12-03）；尚未用正式金鑰實際呼叫過。
  *   任何呼叫失敗時 lib/data 會自動改用模擬資料。
  */
 import 'server-only';
@@ -70,8 +70,9 @@ export const TDX_PATHS = {
   stations: () => '/v3/Rail/TRA/Station',
   odTimetable: (from: string, to: string, date: string) =>
     `/v3/Rail/TRA/DailyTrainTimetable/OD/${tdxParam('station', from)}/to/${tdxParam('station', to)}/${tdxParam('date', date)}`,
+  // v3 沒有「指定日期＋車次」的路徑，改查當日全部車次並用 OData $filter 只取這一班
   trainTimetable: (no: string, date: string) =>
-    `/v3/Rail/TRA/DailyTrainTimetable/TrainNo/${tdxParam('train', no)}/TrainDate/${tdxParam('date', date)}`,
+    `/v3/Rail/TRA/DailyTrainTimetable/TrainDate/${tdxParam('date', date)}?$filter=${encodeURIComponent(`TrainInfo/TrainNo eq '${tdxParam('train', no)}'`)}`,
   odFare: (from: string, to: string) => `/v3/Rail/TRA/ODFare/${tdxParam('station', from)}/to/${tdxParam('station', to)}`,
   liveBoard: (stationId: string) => `/v3/Rail/TRA/StationLiveBoard/Station/${tdxParam('station', stationId)}`,
 };

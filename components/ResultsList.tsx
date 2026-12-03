@@ -116,7 +116,7 @@ function TripRow({ trip }: { trip: Trip }) {
   const tags = [train.services.wheelchair && '無障礙座位', train.services.bike && '自行車車廂', train.services.nursing && '哺乳室'].filter(Boolean) as string[];
 
   return (
-    <article className={`card flex flex-col gap-3 px-4 py-4 sm:px-5 ${sold ? 'opacity-75' : ''}`}>
+    <article className={`card flex flex-col gap-3 px-4 py-4 sm:px-5 ${sold ? 'bg-subtle' : ''}`}>
       <div className="grid items-center gap-4 md:grid-cols-[110px_minmax(0,1fr)_140px_150px] md:gap-6">
         <div className="flex items-center gap-2 md:flex-col md:items-start">
           <TrainNo no={train.no} /><TrainTypeBadge type={train.type} />

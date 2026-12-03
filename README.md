@@ -24,8 +24,9 @@
 - **Next.js 16 App Router**：Server Components 取資料、Server Actions 處理登入、proxy 保護訂票與訂單頁。
 - **測試與 CI/CD**：Vitest 單元測試、Playwright 端對端測試（桌機與手機）、README 同步測試；CI 全部通過才自動合併，每天自動檢查正式站。
 - **資安**：CSP 等安全標頭、防止登入後被導向外站、外部 API 參數檢查、Actions 鎖定版本、Dependabot。
+- **品質**：Lighthouse 手機效能 95 以上、桌機 100，無障礙、最佳做法、SEO 都是 100（2026-12-03 量測，見「[品質指標](#品質指標)」）。
 
-技術細節請看下方的「[給開發者](#給開發者)」。
+技術細節請看下方的「[給開發者](#給開發者)」，架構圖與技術決策（為什麼這樣做、放棄了什麼）在 [docs/architecture.md](docs/architecture.md)。
 
 ## 網站畫面
 
@@ -139,6 +140,7 @@
 ## 給開發者
 
 以下內容給想在自己電腦上執行或修改這個專案的人。
+架構圖、資料流程與技術決策（含取捨）請看 [docs/architecture.md](docs/architecture.md)。
 
 ### 技術架構
 
@@ -159,7 +161,7 @@ cp .env.example .env.local   # 選用：填入 TDX 金鑰
 npm run dev                  # 開啟 http://localhost:3000
 ```
 
-其他指令：`npm run build`、`npm start`、`npm run lint`、`npm run typecheck`、`npm test`、`npm run test:watch`、`npm run test:e2e`、`npm run screenshots`、`npm run daily-check`（檢查正式站並更新 `docs/daily-check.md`）。
+其他指令：`npm run build`、`npm start`、`npm run lint`、`npm run typecheck`、`npm test`、`npm run test:watch`、`npm run test:coverage`、`npm run test:e2e`、`npm run screenshots`、`npm run daily-check`（檢查正式站並更新 `docs/daily-check.md`）。
 
 ### 環境變數
 
@@ -186,8 +188,8 @@ Server Components / Server Actions
 
 - **拿不到的資料一律改用模擬資料**，頁面不會因為 TDX 而壞掉。每個資料函式都回傳 `{ data, source }`。
   - **整筆改用模擬**（`source: 'mock'`，並記錄 `[data] … 改用模擬資料`）：TDX 回傳錯誤、空清單或格式不符，或查無該車次、行程、車站。
-  - **只補缺的欄位**（`source` 仍為 `'tdx'`）：票價查不到時依模擬路網里程估算；座位狀態 TDX 不提供，一律用模擬值。
-- **TDX 端點**集中在 `lib/tdx/client.ts`（`TDX_PATHS`）。目前只確認過 token 端點；時刻表、票價、即時看板的路徑依 TDX v3 文件撰寫，取得金鑰後請對照 TDX Swagger 驗證。票價對應（`pickFare`）在驗證前是推估。
+  - **只補缺的欄位**（`source` 仍為 `'tdx'`）：票價查不到時依模擬路網里程估算；座位狀態一律用模擬值（TDX v3 雖有 `AvailableSeatStatus` 端點，本專案目前沒有呼叫）。
+- **TDX 端點**集中在 `lib/tdx/client.ts`（`TDX_PATHS`）。路徑與回應欄位已對照 TDX 官方 Swagger（基礎服務「公共運輸-軌道 v3」，2026-12-03 查核）；v3 沒有「指定日期＋車次」的路徑，所以查單一車次是用當日時刻表加 OData `$filter`。票價依 ODFare 的車種代碼（`TrainType`）取成人一般票，查不到該車種時才用推估。**尚未用正式金鑰實際呼叫過**，取得金鑰後請先在本機確認頁尾顯示 TDX 來源。
 - **模擬時刻表是決定性的**：同一個車次永遠是同樣的車種與停靠站；座位狀態與誤點依「車次＋日期」產生。
 - **瀏覽器儲存**：訂單、最近查詢、常用路線、已讀公告存在 `localStorage`（`lib/stores`）。
 - **登入狀態**：`ts_session` cookie，由 `app/actions/session.ts` 的 Server Actions 設定。
@@ -208,12 +210,13 @@ Server Components / Server Actions
 ```bash
 npm test             # 單元測試（Vitest），跑一次
 npm run test:watch   # 檔案變更時自動重跑
+npm run test:coverage  # 單元測試覆蓋率（lib/ 與 proxy.ts），HTML 報告在 coverage/
 ```
 
 單元測試放在 `test/`，不需要 TDX 金鑰或瀏覽器：
 
 - **資料備援**（`test/data-fallback.test.ts`）：TDX 失敗、空清單、格式錯誤、查無車次時改用模擬資料；缺票價時以里程估算。
-- **TDX 用戶端與轉換**：token 快取、`USE_MOCK`、HTTP 錯誤、跨午夜時刻表、票價挑選。
+- **TDX 用戶端與轉換**：token 快取、`USE_MOCK`、HTTP 錯誤、路徑參數檢查、OData `$filter`、跨午夜時刻表、依車種代碼挑票價。
 - **模擬時刻表**：結果固定、查詢排序、票價、看板方向（PR #5 的回歸測試）。
 - **日期工具**：例如快速日期「週六」不會和「明天」重複。
 - **訂單**：訂單編號順序、30 分鐘付款期限、逾時取消、退票與取消、瀏覽器無法儲存時的處理。
@@ -251,6 +254,29 @@ npm run screenshots          # 先建置，再輸出 docs/screenshots/*.png、�
 - 擷取桌面版、深色模式與手機版畫面。
 - 按「用示範帳號登入」（`demo@example.com`／示範旅客），截圖中不會出現真實個資。
 - 最後用剛拍好的首頁截圖產生 `app/opengraph-image.png`（1200×630 分享預覽圖），並把 `app/icon.svg` 轉成 `app/apple-icon.png`。整個過程只讀本機檔案，不連外。
+
+### 品質指標
+
+> 量測快照（2026-12-03，本機正式建置、`USE_MOCK=true`、Lighthouse 12 預設的手機模擬節流）。數字會隨程式變動，請以重新量測為準。
+
+| 頁面 | 手機：效能／無障礙／最佳做法／SEO | 桌機：效能／無障礙／最佳做法／SEO |
+|---|---|---|
+| 首頁 `/` | 96／100／100／100 | 100／100／100／100 |
+| 查詢結果 `/search` | 95／100／100／100 | 100／100／100／100 |
+| 車次詳情 `/trains/101` | 96／100／100／100 | 100／100／100／100 |
+| 關於這個作品 `/about` | 96／100／100／100 | 100／100／100／100 |
+
+單元測試覆蓋率（`npm run test:coverage`，同日快照，範圍是 `lib/` 與 `proxy.ts`）：陳述式 94%、分支 87%、函式 96%、行 94%。畫面元件由端對端測試涵蓋，不列入這個數字。
+
+重新量測 Lighthouse：
+
+```bash
+npm run build && USE_MOCK=true npx next start -p 3200
+npx lighthouse http://localhost:3200/ --view                    # 手機
+npx lighthouse http://localhost:3200/ --preset=desktop --view   # 桌機
+```
+
+版本紀錄見 [CHANGELOG.md](CHANGELOG.md)。
 
 ### 分支與部署
 
@@ -308,8 +334,10 @@ test/                Vitest 單元測試
 e2e/                 Playwright 端對端測試
 scripts/             截圖產生器、每日檢查
 docs/screenshots/    本 README 使用的截圖
+docs/architecture.md 架構圖與技術決策
 docs/daily-check.md  每日檢查紀錄（由 workflow 自動更新）
 SECURITY.md          安全政策與漏洞回報方式
+CHANGELOG.md         版本紀錄
 ```
 
 ## 授權與聲明
