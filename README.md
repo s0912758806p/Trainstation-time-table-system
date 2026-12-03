@@ -30,7 +30,7 @@
 
 ## 網站畫面
 
-以下畫面使用模擬資料（`USE_MOCK=true`，讓截圖每次都一樣）與示範帳號，沒有任何真實個人資料；正式站顯示的是臺鐵開放資料的真實時刻。
+以下畫面的車次、時刻與停靠站都是臺鐵開放資料的真實資料（2026-12-03 截圖，時間固定在當天的隔天 08:30）；票價依里程估算，座位與訂單是模擬的。登入使用示範帳號，沒有任何真實個人資料。
 
 | 首頁：查詢班次與即將發車 | 查詢結果 |
 |---|---|
@@ -38,7 +38,7 @@
 
 | 車次詳情：停靠站與票價 | 車站資訊：發車看板、轉乘、設施 |
 |---|---|
-| ![101 車次的停靠站時間軸與各票種票價](docs/screenshots/train.png) | ![臺北站頁面，有發車看板與轉乘資訊](docs/screenshots/station.png) |
+| ![臺北到高雄一班自強號的停靠站時間軸與各票種票價](docs/screenshots/train.png) | ![臺北站頁面，有發車看板與轉乘資訊](docs/screenshots/station.png) |
 
 | 填寫訂票資料 | 訂位成功 |
 |---|---|
@@ -168,7 +168,7 @@ npm run dev                  # 開啟 http://localhost:3000
 | 變數 | 使用位置 | 用途 |
 |---|---|---|
 | `TDX_CLIENT_ID` / `TDX_CLIENT_SECRET` | 僅伺服器端 | 選用。TDX OAuth 金鑰；設定後改用 TDX（含官方票價與即時看板），留空時使用臺鐵開放資料。**不可加上 `NEXT_PUBLIC_` 前綴**，否則金鑰會被打包進前端。 |
-| `USE_MOCK` | 僅伺服器端 | 設為 `true` 時不連任何外部服務，只用模擬資料（端對端測試、截圖與離線開發用）。 |
+| `USE_MOCK` | 僅伺服器端 | 設為 `true` 時不連任何外部服務，只用模擬資料（端對端測試、離線截圖與離線開發用）。 |
 
 - **不設定任何變數也能用**：預設讀取臺鐵開放資料，不需要申請金鑰（正式站目前就是這樣）。
 - **TDX 金鑰**：基礎會員免費，但每月額度很小（見 [TDX 收費說明](https://tdx.transportdata.tw/pricing)）；部署到 Vercel 時，在專案設定的 Environment Variables 填入。
@@ -253,16 +253,20 @@ npm run test:e2e                  # 先建置，再以 USE_MOCK=true 在 :3100 �
 #### 重新產生截圖
 
 ```bash
-npm run screenshots          # 先建置，再輸出 docs/screenshots/*.png、分享預覽圖與 iOS 主畫面圖示
+npm run screenshots              # 先建置，再輸出 docs/screenshots/*.png、分享預覽圖與 iOS 主畫面圖示（需要網路）
+npm run screenshots -- --mock    # 只用模擬資料：離線也能跑，每次結果相同
+npm run screenshots -- --no-build
 ```
 
 `scripts/screenshots.mjs` 會：
 
-- 以 `USE_MOCK=true` 啟動正式建置。
-- 用 `scripts/fake-clock.mjs`（只在截圖時載入）把時間固定在隔天 08:30（臺灣時間），讓看板排滿班次、每次截圖結果一致。
+- 啟動正式建置，預設讀取臺鐵開放資料（即使本機設了 TDX 金鑰也不使用）；加 `--mock` 時改用 `USE_MOCK=true`。
+- 用 `scripts/fake-clock.mjs`（只在截圖時載入）把時間固定在隔天 08:30（臺灣時間），讓看板排滿班次。
+- 車次頁與訂票流程用的車次，取三天後臺北→高雄查詢結果中第一班可以訂票的列車；真實資料每天不同，所以每次截圖的車次可能不一樣。
+- 伺服器只要有任何頁面記錄「改用模擬資料」（例如臺鐵開放資料暫時拿不到），腳本就以失敗結束，避免把模擬資料當成真實資料截圖。
 - 擷取桌面版、深色模式與手機版畫面。
 - 按「用示範帳號登入」（`demo@example.com`／示範旅客），截圖中不會出現真實個資。
-- 最後用剛拍好的首頁截圖產生 `app/opengraph-image.png`（1200×630 分享預覽圖），並把 `app/icon.svg` 轉成 `app/apple-icon.png`。整個過程只讀本機檔案，不連外。
+- 最後用剛拍好的首頁截圖產生 `app/opengraph-image.png`（1200×630 分享預覽圖，頁尾標示資料來源），並把 `app/icon.svg` 轉成 `app/apple-icon.png`；這一步只讀本機檔案。分享預覽圖更新後，GitHub 儲存庫設定裡手動上傳的 Social preview 也要重新上傳。
 
 ### 品質指標
 
