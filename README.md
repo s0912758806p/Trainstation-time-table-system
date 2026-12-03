@@ -12,7 +12,7 @@
 > **使用前請先閱讀**
 > - 這是個人作品集專案，**不是官方訂票系統**，與臺灣鐵路公司（臺鐵）及交通部沒有任何關係，也未獲其授權或背書。
 > - **不會產生真的車票，也不會真的收費。** 訂票、付款、退票都是模擬流程。
-> - **時刻表是模擬資料**，可能和實際班次不同，請不要拿來安排真實行程。要搭車請以臺鐵官方網站或車站公告為準。
+> - **時刻表來自臺鐵開放資料，但不保證即時正確**：開放資料拿不到時會改用模擬資料，看板沒有即時誤點，票價是估算。請不要拿來安排真實行程，要搭車請以臺鐵官方網站或車站公告為準。
 > - **請不要輸入真實密碼或個人資料。** 登入是模擬的，任何電子郵件和密碼都能登入，建議用 `name@example.com` 這類範例信箱。
 
 ## 30 秒看懂這個專案
@@ -20,7 +20,7 @@
 > 給第一次來的訪客、面試官與開發者。網站上的 **[關於這個作品](https://trainstation-time-table-gr925.vercel.app/about)** 頁有一樣的導覽。
 
 - **兩分鐘體驗**：[查詢臺北 → 高雄](https://trainstation-time-table-gr925.vercel.app/search?from=1000&to=4400) → 打開一班車次 → 在登入頁按「**用示範帳號登入**」→ 訂票、付款、退票（全部是模擬流程）。
-- **資料拿不到也不會壞**：伺服器端串接交通部 TDX，沒有金鑰或呼叫失敗時自動改用可重現的模擬資料。
+- **真實時刻、不需金鑰**：伺服器端讀取臺鐵開放資料的每日時刻表與車站資料，票價依官方里程與擬合的分段費率估算（與官方票價誤差中位數約 0.3%）；也支援交通部 TDX。外部資料拿不到時自動改用可重現的模擬資料。
 - **Next.js 16 App Router**：Server Components 取資料、Server Actions 處理登入、proxy 保護訂票與訂單頁。
 - **測試與 CI/CD**：Vitest 單元測試、Playwright 端對端測試（桌機與手機）、README 同步測試；CI 全部通過才自動合併，每天自動檢查正式站。
 - **資安**：CSP 等安全標頭、防止登入後被導向外站、外部 API 參數檢查、Actions 鎖定版本、Dependabot。
@@ -30,7 +30,7 @@
 
 ## 網站畫面
 
-以下畫面都使用模擬資料與示範帳號，沒有任何真實個人資料。
+以下畫面使用模擬資料（`USE_MOCK=true`，讓截圖每次都一樣）與示範帳號，沒有任何真實個人資料；正式站顯示的是臺鐵開放資料的真實時刻。
 
 | 首頁：查詢班次與即將發車 | 查詢結果 |
 |---|---|
@@ -107,7 +107,7 @@
 ## 常見問題
 
 **這個網站的時刻表是真的嗎？**
-目前顯示的是模擬時刻表，和實際班次可能不同。網頁最下方會標示目前的資料來源。
+是臺鐵開放資料的每日時刻表（今天起約兩個月），車次、停靠站與時間都是真實的。但有幾點和官方不同：票價是依里程估算（通常和官方差幾元以內）、座位是模擬的、看板只有表定時間沒有即時誤點；開放資料暫時拿不到或查詢的日期還沒公布時，會改用模擬資料。網頁最下方會標示資料來源。
 
 **訂票會扣款嗎？會拿到車票嗎？**
 不會。付款和車票都是模擬的，不會產生任何真實交易或車票。
@@ -147,7 +147,7 @@
 - **網站框架**：Next.js 16（App Router、Server Components、Server Actions、`proxy.ts` 路由保護）、React 19、TypeScript（strict）
 - **樣式**：Tailwind CSS 4，設計 token 以 CSS 變數定義在 `app/globals.css`
 - **元件**：Radix UI（Dialog、Popover）
-- **資料**：TDX（運輸資料流通服務）API，只在伺服器端呼叫；沒有金鑰時使用模擬資料
+- **資料**：臺鐵開放資料（預設，不需金鑰）或交通部 TDX API（設定金鑰時），只在伺服器端讀取；拿不到時使用模擬資料
 - **測試**：Vitest（單元測試）、Playwright（端對端測試）
 - **部署**：Vercel
 
@@ -157,7 +157,7 @@
 
 ```bash
 npm install
-cp .env.example .env.local   # 選用：填入 TDX 金鑰
+cp .env.example .env.local   # 選用：填入 TDX 金鑰，或設 USE_MOCK=true 離線開發
 npm run dev                  # 開啟 http://localhost:3000
 ```
 
@@ -167,12 +167,13 @@ npm run dev                  # 開啟 http://localhost:3000
 
 | 變數 | 使用位置 | 用途 |
 |---|---|---|
-| `TDX_CLIENT_ID` / `TDX_CLIENT_SECRET` | 僅伺服器端 | TDX OAuth 金鑰。留空時使用模擬資料。**不可加上 `NEXT_PUBLIC_` 前綴**，否則金鑰會被打包進前端。 |
-| `USE_MOCK` | 僅伺服器端 | 設為 `true` 時，即使有金鑰也強制使用模擬資料。 |
+| `TDX_CLIENT_ID` / `TDX_CLIENT_SECRET` | 僅伺服器端 | 選用。TDX OAuth 金鑰；設定後改用 TDX（含官方票價與即時看板），留空時使用臺鐵開放資料。**不可加上 `NEXT_PUBLIC_` 前綴**，否則金鑰會被打包進前端。 |
+| `USE_MOCK` | 僅伺服器端 | 設為 `true` 時不連任何外部服務，只用模擬資料（端對端測試、截圖與離線開發用）。 |
 
-- **申請金鑰**：到 [TDX 運輸資料流通服務](https://tdx.transportdata.tw/) 申請；部署到 Vercel 時，在專案設定的 Environment Variables 填入。
+- **不設定任何變數也能用**：預設讀取臺鐵開放資料，不需要申請金鑰（正式站目前就是這樣）。
+- **TDX 金鑰**：基礎會員免費，但每月額度很小（見 [TDX 收費說明](https://tdx.transportdata.tw/pricing)）；部署到 Vercel 時，在專案設定的 Environment Variables 填入。
 - **不要提交金鑰**：除了 `.env.example`，所有 `.env*` 檔都已被 git 忽略。
-- **標示來源**：使用 TDX 資料時，頁尾會標示資料來源（交通部 TDX 運輸資料流通服務），以符合 TDX 的資料使用規範。
+- **標示來源**：頁尾依目前的資料來源標示「國營臺灣鐵路股份有限公司開放資料」或「交通部 TDX 運輸資料流通服務」，以符合各自的使用規範（臺鐵開放資料要求註明出處）。
 - **`vercel.json`**：固定使用 Next.js 框架，避免 Vercel 後台舊的 Vite 設定影響建置。
 
 ### 資料來源與備援
@@ -180,25 +181,32 @@ npm run dev                  # 開啟 http://localhost:3000
 ```
 Server Components / Server Actions
         │
-   lib/data/index.ts  ── 有設定 TDX？ ──是──▶ lib/tdx（token 快取＋查詢，快取 30 秒～1 天）
-        │                    │                       │ 失敗或缺資料
-        │                    否                      ▼
-        └──────────────────────────────────▶ lib/mock（決定性的模擬時刻表）
+   lib/data/index.ts（dataProvider()）
+        ├─ USE_MOCK=true ─────────────▶ lib/mock（決定性的模擬時刻表）
+        ├─ 有設定 TDX 金鑰 ───────────▶ lib/tdx（token 快取＋查詢，快取 30 秒～1 天）─┐
+        └─ 其餘（預設）───────────────▶ lib/tra（臺鐵開放資料，快取 1 小時～7 天）──┤ 失敗或缺資料
+                                                                                  ▼
+                                                                              lib/mock
 ```
 
-- **拿不到的資料一律改用模擬資料**，頁面不會因為 TDX 而壞掉。每個資料函式都回傳 `{ data, source }`。
-  - **整筆改用模擬**（`source: 'mock'`，並記錄 `[data] … 改用模擬資料`）：TDX 回傳錯誤、空清單或格式不符，或查無該車次、行程、車站。
-  - **只補缺的欄位**（`source` 仍為 `'tdx'`）：票價查不到時依模擬路網里程估算；座位狀態一律用模擬值（TDX v3 雖有 `AvailableSeatStatus` 端點，本專案目前沒有呼叫）。
-- **TDX 端點**集中在 `lib/tdx/client.ts`（`TDX_PATHS`）。路徑與回應欄位已對照 TDX 官方 Swagger（基礎服務「公共運輸-軌道 v3」，2026-12-03 查核）；v3 沒有「指定日期＋車次」的路徑，所以查單一車次是用當日時刻表加 OData `$filter`。票價依 ODFare 的車種代碼（`TrainType`）取成人一般票，查不到該車種時才用推估。**尚未用正式金鑰實際呼叫過**，取得金鑰後請先在本機確認頁尾顯示 TDX 來源。
+- **拿不到的資料一律改用模擬資料**，頁面不會因為外部服務而壞掉。每個資料函式都回傳 `{ data, source }`（`'tra'`、`'tdx'` 或 `'mock'`）。
+  - **整筆改用模擬**（`source: 'mock'`，並記錄 `[data] … 改用模擬資料`）：下載失敗、回傳錯誤、空清單或格式不符，或查無該車次、行程、車站（例如查詢的日期臺鐵還沒公布）。
+  - **只補缺的欄位**（`source` 不變）：票價查不到時依模擬路網里程估算；座位狀態一律用模擬值（兩個來源都沒有可用的座位資料；TDX v3 雖有 `AvailableSeatStatus` 端點，本專案目前沒有呼叫）。
+- **臺鐵開放資料**（`lib/tra`，不需金鑰）：
+  - **時刻表**：每天一個約 2MB 的 JSON，涵蓋今天起約兩個月。下載網址是隨機代碼，先讀[清單頁](https://ods.railway.gov.tw/tra-ods-web/ods/download/dataResource/railway_schedule/JSON/list)用檔名（`yyyyMMdd.json`）找出網址，且只接受 `ods.railway.gov.tw` 本站的下載路徑。原檔超過 Next.js 單筆 2MB 的快取上限，所以用 `unstable_cache` 快取精簡後的結果（1 小時）。車種依《鐵路時刻表資料集開發說明文件》V1.6 的 CarClass 代碼表對應。
+  - **車站**：車站基本資料集，只列出今天有列車停靠的車站（排除調車場、基地與「臺北-環島」這類站）。資料集沒有車站等級，已知的站沿用模擬路網的等級。
+  - **票價**：官方票價資料集約 170MB，不適合在查詢時下載。改用「鐵路里程」資料集算出兩站間的最短營業里程（Dijkstra），再套用從官方票價離線擬合的分段費率（`lib/tra/fare.ts`）。2026-12-03 對全部 57,841 組起訖站驗證：與官方成人票價的誤差中位數 0.2～0.4%，九成在 2.5% 以內；網站上仍標示為估算，官方調整票價後要重新擬合。
+  - **看板**：開放資料沒有即時動態，看板依今天的時刻表列出表定時間，狀態欄顯示「表定」、月台顯示「—」。
+- **TDX 端點**（設定金鑰時才使用）集中在 `lib/tdx/client.ts`（`TDX_PATHS`）。路徑與回應欄位已對照 TDX 官方 Swagger（基礎服務「公共運輸-軌道 v3」，2026-12-03 查核）；v3 沒有「指定日期＋車次」的路徑，所以查單一車次是用當日時刻表加 OData `$filter`。票價依 ODFare 的車種代碼（`TrainType`）取成人一般票，查不到該車種時才用推估。**尚未用正式金鑰實際呼叫過**，取得金鑰後請先在本機確認頁尾顯示 TDX 來源。
 - **模擬時刻表是決定性的**：同一個車次永遠是同樣的車種與停靠站；座位狀態與誤點依「車次＋日期」產生。
 - **瀏覽器儲存**：訂單、最近查詢、常用路線、已讀公告存在 `localStorage`（`lib/stores`）。
 - **登入狀態**：`ts_session` cookie，由 `app/actions/session.ts` 的 Server Actions 設定。
 
 ### 安全設計
 
-- **金鑰只在伺服器端**：`lib/tdx/client.ts` 匯入 `server-only`，金鑰不會送到瀏覽器。CI 與建置都不需要任何 secret，一律使用模擬資料。
+- **金鑰只在伺服器端**：`lib/tdx/client.ts` 與 `lib/tra/client.ts` 匯入 `server-only`，金鑰與外部資料請求都不會出現在瀏覽器。CI 不需要任何 secret：單元測試以替身取代網路，端對端測試使用 `USE_MOCK=true`。
 - **安全標頭**（`next.config.ts`）：所有回應都帶 Content-Security-Policy（只允許本站資源、`frame-ancestors 'none'`、`form-action 'self'`、`object-src 'none'`）、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin`、`Permissions-Policy`（關閉相機、麥克風、定位等）與 `Cross-Origin-Opener-Policy`；HSTS 由 Vercel 提供。CSP 的 `script-src` 保留 `'unsafe-inline'`，因為 Next.js 會輸出 inline script，改用 nonce 會讓所有頁面變成動態渲染。端對端測試會檢查這些標頭。
-- **TDX 路徑參數檢查**：車站（4 位數字）、車次（1–4 位數字）、日期（YYYY-MM-DD）格式不符時不會呼叫 TDX，直接改用模擬資料，避免網址參數（例如 `../`）改寫 API 路徑。
+- **外部 API 參數檢查**：TDX 的車站（4 位數字）、車次（1–4 位數字）、日期（YYYY-MM-DD）格式不符時不會呼叫 TDX，直接改用模擬資料，避免網址參數（例如 `../`）改寫 API 路徑。臺鐵開放資料只用格式檢查過的日期組檔名，且只跟隨 `ods.railway.gov.tw` 本站的下載連結，清單頁被竄改也不會連到其他網站。
 - **Session cookie**：`ts_session` 設定 `HttpOnly`、`SameSite=Lax`，正式環境加上 `Secure`；內容只有顯示名稱、電子郵件與訪客旗標，不是憑證。
 - **路由保護**：`proxy.ts` 會把沒有會員身分的訪客，從 `/booking`、`/orders`、`/account` 導向登入頁。
 - **防止開放式重新導向**：登入後的 `?next=` 只接受本站路徑（`lib/safeNext.ts`），會擋下外部網址、`//host`、`/\host` 與控制字元；單元測試與端對端測試都有涵蓋。
@@ -213,9 +221,10 @@ npm run test:watch   # 檔案變更時自動重跑
 npm run test:coverage  # 單元測試覆蓋率（lib/ 與 proxy.ts），HTML 報告在 coverage/
 ```
 
-單元測試放在 `test/`，不需要 TDX 金鑰或瀏覽器：
+單元測試放在 `test/`，不需要金鑰、網路或瀏覽器：
 
-- **資料備援**（`test/data-fallback.test.ts`）：TDX 失敗、空清單、格式錯誤、查無車次時改用模擬資料；缺票價時以里程估算。
+- **資料來源與備援**（`test/data-fallback.test.ts`）：來源選擇（模擬 → TDX → 臺鐵開放資料）；TDX 或臺鐵資料失敗、空清單、格式錯誤、查無車次、日期未公布時改用模擬資料；缺票價時以里程估算；表定看板與車站清單。
+- **臺鐵開放資料**（`test/tra.test.ts`）：清單頁連結解析（拒絕外站連結與不合格日期）、CarClass 車種對應、跨午夜時刻、表定看板、轉乘站最短里程、票價估算對照官方票價。
 - **TDX 用戶端與轉換**：token 快取、`USE_MOCK`、HTTP 錯誤、路徑參數檢查、OData `$filter`、跨午夜時刻表、依車種代碼挑票價。
 - **模擬時刻表**：結果固定、查詢排序、票價、看板方向（PR #5 的回歸測試）。
 - **日期工具**：例如快速日期「週六」不會和「明天」重複。
@@ -322,13 +331,14 @@ app/
   icon.svg           網站圖示；apple-icon.png、opengraph-image.png 由 npm run screenshots 產生
 components/          TopBar、SiteChrome、SearchForm、StationPicker、ResultsList、DepartureBoard、BookingForm、OrdersView…
 lib/
-  data/              資料存取入口（TDX → 模擬資料備援）
-  tdx/               TDX 用戶端與資料轉換
+  data/              資料存取入口（臺鐵開放資料／TDX → 模擬資料備援）
+  tra/               臺鐵開放資料用戶端、資料轉換、里程與票價估算
+  tdx/               TDX 用戶端與資料轉換（設定金鑰時使用）
   mock/              模擬路網（車站、路線、班次樣板）與時刻表產生器
   stores/            以 localStorage 保存的瀏覽器端資料（訂單、偏好）
   safeNext.ts        登入後重新導向的本站路徑檢查
   board.ts           發車看板工具（方向標籤）
-  format.ts、trainTypes.ts、types.ts、faq.ts、notices.ts、stationInfo.ts
+  format.ts、trainTypes.ts、types.ts、faq.ts、notices.ts、stationInfo.ts、stationMeta.ts、stops.ts
 proxy.ts             保護 /booking、/orders、/account
 test/                Vitest 單元測試
 e2e/                 Playwright 端對端測試
@@ -344,6 +354,7 @@ CHANGELOG.md         版本紀錄
 
 - 本專案原始碼以 MIT 授權釋出，詳見 [LICENSE](./LICENSE)。
 - MIT 授權只涵蓋本專案的原始碼。鐵路、車站名稱及任何官方標誌，皆屬於各自的權利人。
+- 時刻與車站資料來自[國營臺灣鐵路股份有限公司開放資料](https://ods.railway.gov.tw/tra-ods-web/ods)，依其「政府網站資料開放宣告」免費使用並註明出處；本網站不代表臺鐵建議、認可或贊同。
 - 使用 TDX 資料時，須遵守 TDX 的資料使用規範。
 
 ## 作者

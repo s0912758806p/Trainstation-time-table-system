@@ -19,17 +19,21 @@ flowchart LR
     Proxy["proxy.ts<br/>保護 /booking /orders /account"]
     RSC["Server Components<br/>頁面與資料讀取"]
     SA["Server Actions<br/>模擬登入／登出"]
-    Data["lib/data<br/>withFallback"]
+    Data["lib/data<br/>dataProvider＋withFallback"]
+    TRAc["lib/tra<br/>開放資料下載＋精簡快取<br/>里程最短路徑＋票價估算"]
     TDXc["lib/tdx<br/>token 快取＋參數檢查"]
     Mock["lib/mock<br/>可重現的模擬時刻表"]
     RSC --> Data
-    Data -->|有金鑰| TDXc
-    Data -->|沒金鑰／失敗／缺資料| Mock
+    Data -->|預設| TRAc
+    Data -->|有 TDX 金鑰| TDXc
+    Data -->|USE_MOCK／失敗／缺資料| Mock
   end
 
+  TRA[("臺鐵開放資料<br/>ods.railway.gov.tw")]
   TDX[("交通部 TDX API")]
   UI -- 頁面請求 --> Proxy --> RSC
   UI -- 登入 --> SA -- ts_session cookie --> UI
+  TRAc -- 時刻表清單→當日 JSON、車站、里程 --> TRA
   TDXc -- OAuth2 client_credentials --> TDX
 ```
 
@@ -44,22 +48,25 @@ sequenceDiagram
   participant B as 瀏覽器
   participant P as Next.js 頁面（Server Component）
   participant D as lib/data
-  participant T as TDX
+  participant R as 臺鐵開放資料
   participant M as lib/mock
 
   B->>P: GET /search?from=1000&to=4400&date=…
   P->>P: 起訖站比對車站清單、日期格式檢查
   P->>D: searchTrips(from, to, date)
-  alt 有設定 TDX 金鑰
-    D->>T: 時刻表 + 票價（伺服器端快取 1 小時／1 天）
-    alt 成功且有資料
-      T-->>D: TrainTimetables / ODFares
-      D-->>P: { data, source: 'tdx' }（缺票價的班次用里程估算）
-    else 失敗、空清單、格式不符
+  alt 預設（沒有 TDX 金鑰、沒有 USE_MOCK）
+    D->>R: 清單頁找出 yyyyMMdd.json → 下載當日時刻表（精簡後快取 1 小時）
+    D->>R: 車站（快取 1 天）、里程（快取 7 天）
+    alt 成功且有停靠這對起訖站的班次
+      R-->>D: TrainInfos / 車站 / 里程
+      D-->>P: { data, source: 'tra' }（票價＝最短營業里程 × 分段費率）
+    else 下載失敗、日期未公布、格式不符、查無班次
       D->>M: mockSearch(...)
       D-->>P: { data, source: 'mock' }，並記錄警告
     end
-  else 沒有金鑰
+  else 有 TDX 金鑰
+    Note over D: 改呼叫 TDX 的 OD 時刻表與票價，失敗時一樣改用模擬資料
+  else USE_MOCK=true
     D->>M: mockSearch(...)
     D-->>P: { data, source: 'mock' }
   end
@@ -78,9 +85,9 @@ sequenceDiagram
 
 ### 2. 「拿不到就用模擬資料」的資料層
 
-- **背景**：TDX 需要申請金鑰，也可能限流、出錯或回傳缺欄位的資料。展示網站不能因為外部服務而壞掉。
+- **背景**：外部資料（TDX 或臺鐵開放資料）可能限流、出錯、還沒公布該日期或回傳缺欄位的資料。展示網站不能因為外部服務而壞掉。
 - **決定**：所有資料都經過 `lib/data` 的 `withFallback`。整筆拿不到（錯誤、空清單、格式不符、查無資料）就整筆改用模擬資料；只缺單一欄位（例如票價）就只補那個欄位。每個函式回傳 `{ data, source }`，頁尾依此標示資料來源。
-- **取捨**：使用者可能看到模擬資料而不自知，所以頁尾一定標示來源；轉換函式要對每個欄位做防禦性檢查（`lib/tdx/mappers.ts`）。
+- **取捨**：使用者可能看到模擬資料而不自知，所以頁尾一定標示來源；轉換函式要對每個欄位做防禦性檢查（`lib/tdx/mappers.ts`、`lib/tra/mappers.ts`）。
 
 ### 3. 可重現的模擬資料
 
@@ -120,7 +127,7 @@ sequenceDiagram
 
 ### 9. 測試策略
 
-- **單元測試（Vitest）**：放在 `lib` 的純邏輯——日期、票價估算、TDX 轉換、資料備援、登入導向檢查。`server-only` 用替身模組，不需要金鑰或瀏覽器。
+- **單元測試（Vitest）**：放在 `lib` 的純邏輯——日期、票價估算、臺鐵開放資料與 TDX 轉換、資料備援、登入導向檢查。`server-only`、`unstable_cache` 與網路都用替身，不需要金鑰、網路或瀏覽器。
 - **端對端測試（Playwright）**：對**正式建置**跑，固定 `USE_MOCK=true` 與臺灣時區；桌機與手機兩種裝置，涵蓋查詢、訂票、訂單、登入保護、安全標頭與 CSP。
 - **文件同步測試**：`test/docs-freshness.test.ts` 檢查 README 寫到的指令、環境變數、workflow 是否和程式一致，README 沒同步就失敗。
 - **每日檢查**：日期相關的錯誤（例如「明天剛好是星期六」）只在特定日子出現，所以每天用當天日期重跑整套測試。
@@ -131,9 +138,18 @@ sequenceDiagram
 - **只用 `GITHUB_TOKEN`**：沒有會過期、外洩風險高的個人存取權杖；每個 job 只給需要的最小權限，第三方 action 鎖定 commit SHA。
 - **代價**：`GITHUB_TOKEN` 的推送不會觸發其他 workflow，所以 `dev-to-release.yml` 直接呼叫 `ci.yml`，每日檢查則用 workflow_dispatch 啟動它；修改 `daily-check.yml` 後要由人合併到 `release`，排程才會註冊（見 README）。
 
+### 11. 預設用臺鐵開放資料，不用 TDX 金鑰（2026-12）
+
+- **背景**：TDX 基礎會員免費，但每月只有 3 點虛擬點數、每把金鑰每分鐘 5 次，公開網站很容易用完（用到 105% 就停止服務）；付費方案每月 200 元起。臺鐵自己的開放資料平台（ODS）不需要金鑰，提供每日時刻表（今天起約兩個月）、車站與里程，車站代碼也和 TDX 相同。
+- **決定**：沒有 TDX 金鑰時預設讀取臺鐵開放資料（`lib/tra`），保留 TDX 作為選項（有金鑰就優先用 TDX，因為它有官方票價與即時看板）。
+  - **時刻表**：每天的 JSON 約 2MB，超過 Next.js 單筆 2MB 的快取上限，所以用 `unstable_cache` 快取精簡後的結果；下載網址是隨機代碼，要先讀清單頁，且只跟隨 `ods.railway.gov.tw` 本站的下載連結。
+  - **票價**：官方票價資料集約 170MB，不能在查詢時下載。用 19KB 的「鐵路里程」資料集建出路網圖，以 Dijkstra 算最短營業里程，再套用從官方票價離線擬合的分段費率（遞遠遞減）。對全部 57,841 組起訖站驗證，誤差中位數 0.2～0.4%、九成在 2.5% 以內。
+- **取捨**：沒有即時誤點與月台，看板只能顯示表定時間（標示「表定」，不假裝「準點」）；票價是估算，官方調價後要重新擬合；座位仍是模擬。換來免金鑰、沒有額度上限、真實的班次與停靠站；資料拿不到時一樣退回模擬資料。
+
 ## 已知限制與下一步
 
-- **還沒接上真實資料**：TDX 路徑與欄位已對照官方 Swagger，但需要申請金鑰（免費會員）後設定到 Vercel，才會實際使用。
-- **座位狀態是模擬的**：TDX v3 有 `AvailableSeatStatus` 端點，可在接上金鑰後評估是否改用。
+- **票價是估算**：臺鐵開放資料的票價集太大，目前用里程與擬合費率估算；官方調整票價時要重新擬合 `lib/tra/fare.ts`。設定 TDX 金鑰則改用 TDX 的官方票價（TDX 路徑已對照官方 Swagger，但尚未用正式金鑰實際呼叫過）。
+- **沒有即時動態**：開放資料只有表定時刻；臺鐵另有「列車即時位置動態」資料集，可評估是否用來顯示誤點。
+- **座位狀態是模擬的**：臺鐵有「全線剩餘票」資料集、TDX v3 有 `AvailableSeatStatus` 端點，都可評估是否改用。
 - **沒有真正的帳號系統**：若要跨裝置保存訂單，需要真實登入（例如 Supabase Auth ＋ Row Level Security），同時調整 README 與服務條款的說法。
 - **只有中文介面**：若要給外國使用者，需要加上語系切換。
