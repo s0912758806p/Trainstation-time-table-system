@@ -76,3 +76,29 @@ test.describe('其他頁面', () => {
     await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
   });
 });
+
+test.describe('安全標頭', () => {
+  test('回應帶有 CSP 等安全標頭', async ({ request }) => {
+    const res = await request.get('/');
+    const h = res.headers();
+    expect(h['content-security-policy']).toContain("frame-ancestors 'none'");
+    expect(h['content-security-policy']).toContain("default-src 'self'");
+    expect(h['x-frame-options']).toBe('DENY');
+    expect(h['x-content-type-options']).toBe('nosniff');
+    expect(h['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(h['permissions-policy']).toContain('camera=()');
+    expect(h['x-powered-by']).toBeUndefined();
+  });
+
+  test('主要頁面沒有被 CSP 擋下的資源', async ({ page }) => {
+    const violations: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error' && /Content Security Policy/i.test(msg.text())) violations.push(msg.text());
+    });
+    for (const path of ['/', '/search?from=1000&to=4400', '/stations/1000', '/help', '/login']) {
+      await page.goto(path);
+      await page.waitForLoadState('networkidle');
+    }
+    expect(violations).toEqual([]);
+  });
+});

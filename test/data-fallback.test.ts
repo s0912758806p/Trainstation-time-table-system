@@ -106,6 +106,18 @@ describe('data facade', () => {
     expect(await getStation('4400')).toMatchObject({ source: 'mock', data: { name: '高雄' } });
   });
 
+  it('never calls TDX with malformed path parameters (e.g. ../) and uses mock data instead', async () => {
+    respond({ OD: { TrainTimetables: [timetable('101')] }, TrainNo: { TrainTimetables: [timetable('101')] } });
+    const results = await Promise.all([
+      searchTrips('../../x', '4400', DATE),
+      getTrip('101', DATE, '1000', '..%2F'),
+      getTrain('1/../2', DATE),
+      getBoard('1000/../../v2'),
+    ]);
+    for (const r of results) expect(r.source).toBe('mock');
+    expect(get).not.toHaveBeenCalled();
+  });
+
   it('getBoard falls back when the live board is empty', async () => {
     respond({ StationLiveBoard: { StationLiveBoards: [] } });
     expect((await getBoard('1000')).source).toBe('mock');
