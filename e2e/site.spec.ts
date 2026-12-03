@@ -102,3 +102,33 @@ test.describe('安全標頭', () => {
     expect(violations).toEqual([]);
   });
 });
+
+test.describe('第一次來的訪客', () => {
+  test('用示範帳號一鍵登入後回到原本要去的頁面', async ({ page }) => {
+    await page.goto('/orders');
+    await page.getByRole('button', { name: '用示範帳號登入' }).click();
+    await expect(page).toHaveURL('/orders');
+    await expect(page.getByRole('heading', { name: '我的訂單' })).toBeVisible();
+  });
+
+  test('頁尾可以到「關於這個作品」並找到原始碼連結', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('contentinfo').getByRole('link', { name: '關於這個作品' }).click();
+    await expect(page).toHaveURL('/about');
+    await expect(page.getByRole('heading', { level: 1, name: '關於這個作品' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '在 GitHub 看原始碼' })).toHaveAttribute('href', /github\.com\/s0912758806p\/Trainstation-time-table-system$/);
+  });
+
+  test('有網站圖示與分享預覽圖', async ({ page, request }) => {
+    await page.goto('/');
+    const og = await page.locator('meta[property="og:image"]').first().getAttribute('content');
+    expect(og).toMatch(/\/opengraph-image\.png/);
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
+    const icon = await page.locator('link[rel="icon"]').first().getAttribute('href');
+    expect(icon).toBeTruthy();
+    for (const path of [new URL(og!).pathname, icon!]) {
+      const res = await request.get(path);
+      expect(res.status(), path).toBe(200);
+    }
+  });
+});

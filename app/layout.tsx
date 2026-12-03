@@ -6,10 +6,19 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'sw
 const noto = Noto_Sans_TC({ weight: ['400', '500', '700', '900'], subsets: ['latin'], variable: '--font-noto-tc', display: 'swap', preload: false });
 const mono = JetBrains_Mono({ weight: ['500', '700'], subsets: ['latin'], variable: '--font-jetbrains', display: 'swap' });
 
+const DESCRIPTION = '查詢臺鐵列車時刻、比較車種與票價，線上完成訂票。本系統為展示用途，預設使用模擬資料。';
+
+/**
+ * 分享預覽：圖片來自 app/opengraph-image.png（由 npm run screenshots 產生），
+ * 網站圖示來自 app/icon.svg 與 app/apple-icon.png（Next.js 檔案慣例自動加上對應標籤）。
+ */
 export const metadata: Metadata = {
+  metadataBase: new URL('https://trainstation-time-table-gr925.vercel.app'),
   title: { default: '台鐵時刻｜時刻查詢與線上訂票', template: '%s｜台鐵時刻' },
-  description: '查詢臺鐵列車時刻、比較車種與票價，線上完成訂票。本系統為展示用途，預設使用模擬資料。',
+  description: DESCRIPTION,
   applicationName: '台鐵時刻',
+  openGraph: { type: 'website', locale: 'zh_TW', siteName: '台鐵時刻', title: '台鐵時刻｜時刻查詢與線上訂票', description: DESCRIPTION },
+  twitter: { card: 'summary_large_image', title: '台鐵時刻｜時刻查詢與線上訂票', description: DESCRIPTION },
 };
 
 export const viewport: Viewport = {

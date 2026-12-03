@@ -1,6 +1,7 @@
 'use client';
 /**
  * 登入／註冊（模擬）：任何電子郵件與 8 碼以上密碼皆可登入；密碼不會被傳送或保存。
+ * 「用示範帳號登入」一鍵以 demo@example.com／示範旅客登入，讓第一次來的人不用自己想帳密。
  * 服務條款與隱私權政策以對話框呈現，不會離開頁面而遺失已填資料。
  */
 import * as Dialog from '@radix-ui/react-dialog';
@@ -9,6 +10,8 @@ import { signIn } from '@/app/actions/session';
 import { XIcon } from './icons';
 
 type Tab = 'login' | 'register';
+
+const DEMO_EMAIL = 'demo@example.com';
 
 export function LoginForm({ next, initialTab }: { next: string; initialTab: Tab }) {
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -45,6 +48,10 @@ export function LoginForm({ next, initialTab }: { next: string; initialTab: Tab 
   return (
     <div className="flex w-full max-w-[400px] flex-col gap-5">
       {blocked && <p className="rounded-xl bg-warn-bg px-4 py-3 text-sm font-semibold text-warn">訂票與查看訂單需要先登入會員。</p>}
+      <div className="flex flex-col gap-2.5 rounded-xl border border-line p-4">
+        <p className="text-sm text-ink2"><b className="text-ink">第一次來？</b>不用註冊，一鍵登入示範帳號，直接體驗訂票、付款與訂單管理。</p>
+        <button type="button" className="btn btn-primary" disabled={busy} onClick={() => go({ name: '示範旅客', email: DEMO_EMAIL })}>用示範帳號登入</button>
+      </div>
       <div className="grid grid-cols-2 border-b border-line" role="tablist" aria-label="登入或註冊">
         {(['login', 'register'] as Tab[]).map((t) => (
           <button key={t} role="tab" type="button" aria-selected={tab === t} onClick={() => { setTab(t); setError(''); }}
