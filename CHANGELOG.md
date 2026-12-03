@@ -3,7 +3,9 @@
 版本號依 [語意化版本](https://semver.org/lang/zh-TW/)：大改版升主版號，新功能升次版號，修正升修訂號。
 每個版本會在 GitHub 打上對應的 tag 並發佈 Release。
 
-## [未發佈]
+## [2.1.1] — 2026-12-03
+
+README 截圖與分享預覽圖改用真實資料（[#43](https://github.com/s0912758806p/Trainstation-time-table-system/pull/43)）。網站功能沒有變動。
 
 ### 文件
 - **README 截圖改用真實資料**：`npm run screenshots` 預設讀取臺鐵開放資料，車次從查詢結果挑選；任何頁面退回模擬資料就失敗。離線時可用 `--mock`。分享預覽圖頁尾改為「時刻來自臺鐵開放資料」。
@@ -68,6 +70,7 @@
 - 部署到 Vercel。
 - 2026-03：統一淺色主題並加入深色模式切換。
 
+[2.1.1]: https://github.com/s0912758806p/Trainstation-time-table-system/releases/tag/v2.1.1
 [2.1.0]: https://github.com/s0912758806p/Trainstation-time-table-system/releases/tag/v2.1.0
 [2.0.0]: https://github.com/s0912758806p/Trainstation-time-table-system/releases/tag/v2.0.0
 [1.0.0]: https://github.com/s0912758806p/Trainstation-time-table-system/tree/85e72ad
