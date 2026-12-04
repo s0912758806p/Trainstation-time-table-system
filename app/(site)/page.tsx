@@ -3,7 +3,7 @@ import { Favorites, MemberStats, NextTrip } from '@/components/HomeWidgets';
 import { SearchForm } from '@/components/SearchForm';
 import { DEFAULT_FROM, DEFAULT_TO } from '@/lib/constants';
 import { getBoard, getStations } from '@/lib/data';
-import { addDays, formatDateLabel, minToTime, nowMinTW, todayTW, weekday } from '@/lib/format';
+import { addDays, formatDateLabel, nowMinTW, todayTW, weekday } from '@/lib/format';
 import { NOTICES, NOTICE_PILL } from '@/lib/notices';
 import { getSession } from '@/lib/session';
 import Link from 'next/link';
@@ -49,7 +49,7 @@ export default async function HomePage() {
 
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-6">
-            <DepartureBoard stationName="臺北" entries={board} updatedAt={minToTime(now)} date={today} fullHref={`/stations/${DEFAULT_FROM}`} scheduled={boardSource === 'tra'} />
+            <DepartureBoard stationId={DEFAULT_FROM} stationName="臺北" initial={{ entries: board, source: boardSource, date: today, nowMin: now }} fullHref={`/stations/${DEFAULT_FROM}`} scheduled={boardSource === 'tra'} />
 
             <section className="card px-5 py-5 sm:px-6">
               <div className="sec-head mb-1"><h2 className="h-sec">營運公告</h2><Link className="btn btn-text btn-sm" href="/help">幫助中心</Link></div>

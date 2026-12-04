@@ -5,7 +5,7 @@ import { DepartureBoard } from '@/components/DepartureBoard';
 import { PinIcon } from '@/components/icons';
 import { StationList } from '@/components/StationList';
 import { getBoard, getStation, getStations } from '@/lib/data';
-import { addDays, minToTime, nowMinTW, todayTW } from '@/lib/format';
+import { addDays, nowMinTW, todayTW } from '@/lib/format';
 import { DEFAULT_FACILITIES, DEFAULT_TRANSFERS, FACILITIES_BY_GRADE, TRANSFERS } from '@/lib/stationInfo';
 
 type Params = Promise<{ id: string }>;
@@ -49,8 +49,8 @@ export default async function StationPage({ params }: { params: Params }) {
             </div>
           </section>
 
-          <div className="grid gap-6 xl:grid-cols-2">
-            <DepartureBoard stationName={station.name} entries={board} updatedAt={minToTime(nowMinTW())} date={today} rows={5} scheduled={boardSource === 'tra'} />
+          <DepartureBoard stationId={station.id} stationName={station.name} initial={{ entries: board, source: boardSource, date: today, nowMin: nowMinTW() }} rows={10} scheduled={boardSource === 'tra'} />
+          <div className="grid gap-6">
             <section className="card px-5 py-5 sm:px-6">
               <h3 className="h-sec mb-1">轉乘交通</h3>
               <ul>

@@ -51,8 +51,10 @@ test.describe('其他頁面', () => {
   test('車站頁顯示兩個方向的發車看板', async ({ page }) => {
     await page.goto('/stations/1000');
     await expect(page.getByRole('heading', { name: /臺北/ }).first()).toBeVisible();
-    const tabs = page.getByRole('button', { name: /^(往|順行|逆行)/ });
-    await expect(tabs).toHaveCount(2);
+    // 桌面版兩個方向並排，各是一張表格；方向分頁只在窄螢幕出現
+    const board = page.getByRole('region', { name: /即將發車/ });
+    await expect(board.getByRole('table', { name: /^(往|順行|逆行)/ })).toHaveCount(2);
+    await expect(board.getByRole('button', { name: /^(往|順行|逆行)/ })).toHaveCount(0);
   });
 
   test('幫助中心全文搜尋', async ({ page }) => {
