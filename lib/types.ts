@@ -76,6 +76,14 @@ export interface BoardEntry {
   direction: 0 | 1;
 }
 
+/** GET /api/board/[id] 的回應：date 與 nowMin 是伺服器產生資料時的臺灣日期與分鐘數 */
+export interface BoardPayload {
+  entries: BoardEntry[];
+  source: DataSource;
+  date: string;
+  nowMin: number;
+}
+
 export interface Sourced<T> {
   data: T;
   source: DataSource;
