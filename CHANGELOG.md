@@ -3,9 +3,9 @@
 版本號依 [語意化版本](https://semver.org/lang/zh-TW/)：大改版升主版號，新功能升次版號，修正升修訂號。
 每個版本會在 GitHub 打上對應的 tag 並發佈 Release。
 
-## [未發佈]
+## [2.2.0] — 2026-12-04
 
-車站看板改成機場式翻牌看板並每分鐘自動更新；首頁、車站頁與查詢結果改為更緊湊的版面，讓旅客一眼看到更多班次。
+車站看板改成機場式翻牌看板並每分鐘自動更新；首頁、車站頁與查詢結果改為更緊湊的版面，讓旅客一眼看到更多班次（[#55](https://github.com/s0912758806p/Trainstation-time-table-system/pull/55)）。
 
 ### 新功能
 - **翻牌發車看板**：看板每分鐘（對齊整分鐘）向新的 `/api/board/[id]` 取得資料，只有變動的字播放翻牌動畫；顯示倒數分鐘，3 分鐘內以綠色標示。分頁在背景時暫停，回到畫面立刻更新；更新失敗時保留上一次的看板並提示「更新失敗，將於下一分鐘重試」。可「暫停更新」；系統開啟「減少動態效果」時不播放動畫。翻牌格子對螢幕閱讀器隱藏，改讀完整文字。
@@ -83,6 +83,7 @@ README 截圖與分享預覽圖改用真實資料（[#43](https://github.com/s09
 - 部署到 Vercel。
 - 2026-03：統一淺色主題並加入深色模式切換。
 
+[2.2.0]: https://github.com/s0912758806p/Trainstation-time-table-system/releases/tag/v2.2.0
 [2.1.1]: https://github.com/s0912758806p/Trainstation-time-table-system/releases/tag/v2.1.1
 [2.1.0]: https://github.com/s0912758806p/Trainstation-time-table-system/releases/tag/v2.1.0
 [2.0.0]: https://github.com/s0912758806p/Trainstation-time-table-system/releases/tag/v2.0.0
