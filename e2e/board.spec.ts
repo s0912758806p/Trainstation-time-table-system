@@ -4,6 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
  * 翻牌看板：每分鐘輪詢 /api/board/[id]，只翻變動的格子；減少動態時不播放動畫；可暫停；空方向顯示提示。
  * 瀏覽器時間用 page.clock 固定，API 用 page.route 依呼叫次數回傳受控資料
  * （伺服器渲染的初始資料不受控，所以比對的是第一次與第二次輪詢之間的差異）。
+ * 快轉時鐘前一定先等看板的 data-live="on"：CI 機器較慢時，水合完成前就快轉，輪詢的計時器會排在快轉之後而永遠不觸發。
+ * SLOW_CPU=6 npx playwright test e2e/board.spec.ts 可在本機以 CDP 降速重現這種情況。
  */
 
 const DATE = '2026-12-04';
@@ -18,6 +20,10 @@ const B = payload([entry('10:12', '103', '基隆', 0), entry('10:20', '105', '�
 
 async function setup(page: Page, responses: object[]) {
   let calls = 0;
+  if (process.env.SLOW_CPU) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.SLOW_CPU) });
+  }
   await page.clock.install({ time: new Date(`${DATE}T10:00:30+08:00`) });
   await page.route('**/api/board/1000', (route) => {
     const body = responses[Math.min(calls, responses.length - 1)];
@@ -25,12 +31,15 @@ async function setup(page: Page, responses: object[]) {
     return route.fulfill({ json: body });
   });
   await page.goto('/stations/1000');
+  await boardReady(page);
   return { calls: () => calls };
 }
 
 const board = (page: Page) => page.getByRole('region', { name: /即將發車/ });
 /** 第一次輪詢（A）已經畫上去：101 次只出現在受控資料裡，伺服器渲染的模擬資料沒有 */
+const boardReady = (page: Page) => expect(board(page)).toHaveAttribute('data-live', 'on');
 const firstPoll = async (page: Page) => {
+  await boardReady(page);
   await page.clock.runFor(31_000);
   await expect(board(page).getByRole('cell', { name: '101 次', exact: true })).toBeVisible();
 };

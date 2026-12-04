@@ -10,6 +10,8 @@
  * - 翻牌：每列和上一次畫面同一位置的列逐字比對（lib/flap.ts 的 flapCells），只有變動的格子翻；
  *   時間、車次、開往逐字翻，車種與倒數整格翻，頂部時鐘逐字翻。第一個畫面（伺服器渲染）不翻。
  *   每列錯開 ROW_STAGGER_MS。減少動態時 app/globals.css 關掉動畫，只換字。
+ * - 輪詢開始後 <section> 帶 data-live="on"（暫停時為 "paused"）：e2e 用它確認看板已經接手，
+ *   再快轉時鐘；直接寫 DOM 屬性、不觸發重新渲染。
  * - 無障礙：翻牌格子 aria-hidden，每格另有 sr-only 完整文字；不用 aria-live（每分鐘朗讀整張看板太吵）。
  * - 版面：看板本身（container query，不看視窗寬度）寬 ≥ 50rem 時兩個方向並排（各一張 <table aria-label="往…">），
  *   較窄時用方向分頁切換，非作用中的方向以 hidden @min-[50rem]:block 隱藏。同一個元件放在首頁或車站頁、
@@ -20,7 +22,7 @@
  *   看板寬 ≥ 72rem 才多一欄月台——兩個方向並排時每欄只有約 450px，放不下第六欄。
  */
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { directionLabel } from '@/lib/board';
 import { etaLabel, flapCells, isSoon, ROW_STAGGER_MS, visibleRows } from '@/lib/flap';
 import { minToTime } from '@/lib/format';
@@ -47,6 +49,9 @@ export function DepartureBoard({
   fullHref?: string;
 }) {
   const live = useLiveBoard(stationId, initial);
+  const sectionRef = useRef<HTMLElement>(null);
+  // 排在 useLiveBoard 的 effect 之後執行，所以設定時輪詢已經排好下一次
+  useEffect(() => { sectionRef.current?.setAttribute('data-live', live.paused ? 'paused' : 'on'); }, [live.paused]);
   // 臺鐵開放資料只有表定時間：不顯示月台與誤點
   const scheduled = live.source === 'tra';
   const [dir, setDir] = useState<0 | 1>(0);
@@ -58,7 +63,7 @@ export function DepartureBoard({
   const meta = live.status === 'error' ? '更新失敗，將於下一分鐘重試' : META[live.source];
 
   return (
-    <section className="board @container" aria-label={`${stationName}站即將發車`}>
+    <section ref={sectionRef} className="board @container" aria-label={`${stationName}站即將發車`}>
       <div className="board-head">
         <div className="min-w-0 flex-1">
           <h2 className="board-title">{stationName}站・即將發車</h2>
