@@ -41,7 +41,6 @@ export default async function HomePage() {
         initial={{ entries: board, source: boardSource, date: today, nowMin: now }}
         rows={8}
         fullHref={`/stations/${DEFAULT_FROM}`}
-        scheduled={boardSource === 'tra'}
       />
       <div className="grid gap-4 md:grid-cols-2">
         <NextTrip member={member} compact />

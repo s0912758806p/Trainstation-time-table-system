@@ -98,4 +98,40 @@ test.describe('翻牌看板', () => {
     await expect(board(page).getByText('更新失敗，將於下一分鐘重試')).toBeVisible();
     await expect(board(page).getByRole('cell', { name: '101 次', exact: true })).toBeVisible();
   });
+
+  test('a mock fallback mid-session keeps the real board and reports an error', async ({ page }) => {
+    await setup(page, [A, { ...B, source: 'mock' }]);
+    await firstPoll(page);
+    await expect(board(page).getByText('表定時刻・臺鐵開放資料・每分鐘自動更新')).toBeVisible();
+    await page.clock.runFor(60_000);
+    await expect(board(page).getByText('更新失敗，將於下一分鐘重試')).toBeVisible();
+    await expect(board(page).getByRole('cell', { name: '101 次', exact: true })).toBeVisible();
+  });
+
+  test('the header says demo data when the server rendered mock data', async ({ page }) => {
+    await page.goto('/stations/1000');
+    await expect(board(page).getByText('示範資料・每分鐘自動更新')).toBeVisible();
+  });
+
+  test('train links use the date of the polled board', async ({ page }) => {
+    let calls = 0;
+    await page.clock.install({ time: new Date('2026-12-05T10:00:30+08:00') });
+    await page.route('**/api/board/1000', (route) => { calls += 1; return route.fulfill({ json: { ...A, date: '2026-12-05' } }); });
+    await page.goto('/stations/1000');
+    await firstPoll(page);
+    expect(calls).toBeGreaterThan(0);
+    await expect(board(page).getByRole('link', { name: '101 次' })).toHaveAttribute('href', '/trains/101?date=2026-12-05');
+  });
+
+  test('a five-character destination is not clipped on a 360px phone', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await setup(page, [payload([entry('10:05', '101', '臺北-環島', 0), entry('10:08', '102', '潮州', 1)])]);
+    await firstPoll(page);
+    const overflow = await board(page).getByRole('cell', { name: '臺北-環島', exact: true }).evaluate((td) => {
+      const flaps = td.querySelector('.flaps')!.getBoundingClientRect();
+      const box = td.getBoundingClientRect();
+      return flaps.right - (box.right - parseFloat(getComputedStyle(td).paddingRight));
+    });
+    expect(overflow).toBeLessThanOrEqual(0);
+  });
 });

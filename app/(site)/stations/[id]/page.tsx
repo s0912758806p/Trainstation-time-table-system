@@ -47,7 +47,7 @@ export default async function StationPage({ params }: { params: Params }) {
         </div>
       </section>
 
-      <DepartureBoard stationId={station.id} stationName={station.name} initial={{ entries: board, source: boardSource, date: today, nowMin: nowMinTW() }} rows={10} scheduled={boardSource === 'tra'} />
+      <DepartureBoard stationId={station.id} stationName={station.name} initial={{ entries: board, source: boardSource, date: today, nowMin: nowMinTW() }} rows={10} />
 
       <div className="grid items-start gap-4 min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
         <section className="card px-[18px] py-3.5" aria-labelledby="transfers-h">

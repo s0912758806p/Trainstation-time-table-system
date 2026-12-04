@@ -5,6 +5,8 @@
  * - 資料：伺服器渲染時傳入 initial（BoardPayload），之後由 lib/useLiveBoard.ts 每分鐘（對齊整分鐘）
  *   輪詢 GET /api/board/[id]；分頁在背景時不抓，回到前景立刻抓一次；抓取失敗保留上一次的看板，
  *   說明文字改成「更新失敗，將於下一分鐘重試」。標題列有「暫停更新／繼續更新」按鈕（aria-pressed）。
+ *   說明文字依目前資料來源（live.source）：臺鐵開放資料「表定時刻」、TDX「即時動態」、模擬資料「示範資料」；
+ *   畫面是真實資料時，伺服器改回傳模擬資料會被當成更新失敗（見 lib/useLiveBoard.ts）。
  * - 翻牌：每列和上一次畫面同一位置的列逐字比對（lib/flap.ts 的 flapCells），只有變動的格子翻；
  *   時間、車次、開往逐字翻，車種與倒數整格翻，頂部時鐘逐字翻。第一個畫面（伺服器渲染）不翻。
  *   每列錯開 ROW_STAGGER_MS。減少動態時 app/globals.css 關掉動畫，只換字。
@@ -12,8 +14,9 @@
  * - 版面：看板本身（container query，不看視窗寬度）寬 ≥ 50rem 時兩個方向並排（各一張 <table aria-label="往…">），
  *   較窄時用方向分頁切換，非作用中的方向以 hidden @min-[50rem]:block 隱藏。同一個元件放在首頁或車站頁、
  *   有沒有側欄都能自己判斷。方向名稱由該方向最常見的終點站產生（lib/board.ts）。
- * - 欄位：時間、車次、車種、開往、倒數（≤ 0「現在」、1–59「N 分」、≥ 60「—」、3 分內綠色）。
- *   scheduled = false（TDX 即時資料、模擬資料）時：誤點列的倒數欄改顯示「晚 N 分」（文字與顏色同時標示），
+ * - 欄位：時間、車次、車種、開往、倒數（≤ 0「現在」、1–59「N 分」、≥ 60「—」、3 分內綠色），
+ *   倒數與「是否已開出」都以預計開車時間（表定 + 誤點）計算。
+ *   非臺鐵開放資料（TDX 即時資料、模擬資料）時：誤點列的倒數欄改顯示「晚 N 分」（文字與顏色同時標示），
  *   看板寬 ≥ 72rem 才多一欄月台——兩個方向並排時每欄只有約 450px，放不下第六欄。
  */
 import Link from 'next/link';
@@ -21,33 +24,38 @@ import { useState } from 'react';
 import { directionLabel } from '@/lib/board';
 import { etaLabel, flapCells, isSoon, ROW_STAGGER_MS, visibleRows } from '@/lib/flap';
 import { minToTime } from '@/lib/format';
-import type { BoardEntry, BoardPayload } from '@/lib/types';
+import type { BoardEntry, BoardPayload, DataSource } from '@/lib/types';
 import { useLiveBoard } from '@/lib/useLiveBoard';
 import { FlapText } from './FlapText';
 import { TrainTypeBadge } from './train';
 
 const clockText = (nowMin: number) => (Number.isFinite(nowMin) ? minToTime(((nowMin % 1440) + 1440) % 1440) : '--:--');
 
+const META: Record<DataSource, string> = {
+  tra: '表定時刻・臺鐵開放資料・每分鐘自動更新',
+  tdx: '即時動態・每分鐘自動更新',
+  mock: '示範資料・每分鐘自動更新',
+};
+
 export function DepartureBoard({
-  stationId, stationName, initial, rows = 8, fullHref, scheduled = false,
+  stationId, stationName, initial, rows = 8, fullHref,
 }: {
   stationId: string;
   stationName: string;
   initial: BoardPayload;
   rows?: number;
   fullHref?: string;
-  scheduled?: boolean;
 }) {
   const live = useLiveBoard(stationId, initial);
+  // 臺鐵開放資料只有表定時間：不顯示月台與誤點
+  const scheduled = live.source === 'tra';
   const [dir, setDir] = useState<0 | 1>(0);
   const fx = live.tick % 2 === 1 ? 'fx-a' : 'fx-b';
   const labels = [directionLabel(live.entries, 0), directionLabel(live.entries, 1)] as const;
   const clock = clockText(live.nowMin);
   const prevClock = live.prevNowMin === null ? null : clockText(live.prevNowMin);
 
-  const meta = live.status === 'error'
-    ? '更新失敗，將於下一分鐘重試'
-    : scheduled ? '表定時刻・臺鐵開放資料・每分鐘自動更新' : '即時動態・每分鐘自動更新';
+  const meta = live.status === 'error' ? '更新失敗，將於下一分鐘重試' : META[live.source];
 
   return (
     <section className="board @container" aria-label={`${stationName}站即將發車`}>
@@ -82,7 +90,7 @@ export function DepartureBoard({
               nowMin={live.nowMin}
               prevNowMin={live.prevNowMin}
               fx={fx}
-              date={initial.date}
+              date={live.date}
               scheduled={scheduled}
             />
           </div>
@@ -122,8 +130,8 @@ function DirectionTable({ label, rows, prevRows, nowMin, prevNowMin, fx, date, s
           const base = i * ROW_STAGGER_MS;
           const cell = (cur: string, prev: string | undefined, min: number) =>
             flapCells(cur, prevRows === null ? null : (prev ?? ''), { min, baseDelayMs: base });
-          const eta = etaLabel(e.depMin, nowMin);
-          const prevEta = p && prevNowMin !== null ? etaLabel(p.depMin, prevNowMin) : null;
+          const eta = etaLabel(e.depMin + e.delayMin, nowMin);
+          const prevEta = p && prevNowMin !== null ? etaLabel(p.depMin + p.delayMin, prevNowMin) : null;
           const late = !scheduled && e.delayMin > 0;
           const etaChanged = prevRows !== null && (prevEta !== eta || p?.delayMin !== e.delayMin);
           const typeChanged = prevRows !== null && p?.typeName !== e.typeName;
@@ -146,7 +154,7 @@ function DirectionTable({ label, rows, prevRows, nowMin, prevNowMin, fx, date, s
                 <span className={`inline-block ${etaChanged ? fx : ''}`} style={etaChanged ? { animationDelay: `${base + 180}ms` } : undefined}>
                   {late
                     ? <span className="late">晚 {e.delayMin} 分</span>
-                    : <span className={isSoon(e.depMin, nowMin) ? 'soon' : 'dim'}>{eta}</span>}
+                    : <span className={isSoon(e.depMin + e.delayMin, nowMin) ? 'soon' : 'dim'}>{eta}</span>}
                 </span>
               </td>
             </tr>

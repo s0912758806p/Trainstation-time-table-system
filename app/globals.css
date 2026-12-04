@@ -217,6 +217,8 @@
     .board .c-time { width: 68px; } .board .c-no { width: 62px; } .board .c-type { width: 62px; } .board .c-eta { width: 56px; }
     .board-head { padding: 12px; }
   }
+  /* 360px 手機：五個字的站名（臺北-環島）也要放得下，不被裁切 */
+  @media (max-width: 400px) { .board .flaps { gap: 1px; } .board .flap.w { width: .95em; } }
   .flaps { display: inline-flex; gap: 2px; vertical-align: middle; font-family: var(--font-jetbrains), 'PingFang TC', 'Noto Sans TC', 'Noto Sans CJK TC', ui-monospace, monospace; font-weight: 700; }
   .flap { position: relative; display: inline-flex; align-items: center; justify-content: center; width: .8em; height: 1.55em; border-radius: 3px; background: rgb(255 255 255 / .07); line-height: 1; transform-origin: 50% 50%; backface-visibility: hidden; }
   .flap.w { width: 1.15em; }

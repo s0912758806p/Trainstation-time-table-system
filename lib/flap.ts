@@ -4,6 +4,7 @@
  * - 翻牌：新舊字串逐字比對，只有不同的格子標成 changed，元件只讓這些格子播放翻牌動畫；
  *   第一次渲染（prev 為 null）一律不翻。格數至少 min，不足補空白，長站名（臺北-環島）不截斷。
  *   每格依序延遲 45ms，每列再錯開 ROW_STAGGER_MS，看起來像機場的翻牌板一格一格翻過去。
+ * - 可見列：以「預計開車時間」（表定 + 誤點分鐘）判斷是否已開出，誤點的車在表定時間過後仍留在看板上。
  * - 倒數：已到或已過顯示「現在」，1–59 分顯示「N 分」，60 分以上顯示「—」（時間欄已經足夠）；
  *   3 分鐘內算「即將發車」。
  * - 跨日：看板資料屬於某一天；過了午夜，現在的分鐘數要加 1440 才能和昨天的班次比較，
@@ -43,10 +44,10 @@ export function isSoon(depMin: number, nowMin: number): boolean {
   return depMin - nowMin <= 3;
 }
 
-/** 某方向、尚未開出的前 n 班，依開車時間排序 */
+/** 某方向、尚未開出（預計開車時間 = 表定 + 誤點）的前 n 班，依表定開車時間排序 */
 export function visibleRows(entries: BoardEntry[], dir: 0 | 1, nowMin: number, n: number): BoardEntry[] {
   return entries
-    .filter((e) => e.direction === dir && e.depMin >= nowMin)
+    .filter((e) => e.direction === dir && e.depMin + e.delayMin >= nowMin)
     .sort((a, b) => a.depMin - b.depMin)
     .slice(0, n);
 }

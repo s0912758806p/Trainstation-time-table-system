@@ -52,6 +52,12 @@ describe('visibleRows', () => {
     const rows = visibleRows([e(605, 0), e(590, 0), e(601, 1), e(603, 0), e(620, 0)], 0, 600, 2);
     expect(rows.map((r) => r.depMin)).toEqual([603, 605]);
   });
+
+  it('keeps a late train on the board until its expected departure', () => {
+    const late = { ...e(598, 0), delayMin: 8 };
+    expect(visibleRows([late, e(610, 0)], 0, 601, 5).map((r) => r.depMin)).toEqual([598, 610]);
+    expect(visibleRows([late], 0, 607, 5)).toHaveLength(0);
+  });
 });
 
 describe('minutesSince', () => {
