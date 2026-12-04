@@ -59,8 +59,8 @@ export function DepartureBoard({
         <span className="board-clock">
           <FlapText cells={flapCells(clock, prevClock, { min: 5 })} fx={fx} srText={`看板時間 ${clock}`} />
         </span>
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="seg @min-[50rem]:hidden" role="group" aria-label="行駛方向">
+        <div className="flex w-full flex-wrap items-center gap-2 @min-[50rem]:w-auto">
+          <div className="seg w-full *:flex-1 @min-[50rem]:hidden" role="group" aria-label="行駛方向">
             {labels.map((l, i) => (
               <button key={i} type="button" aria-pressed={dir === i} onClick={() => setDir(i as 0 | 1)}>{l}</button>
             ))}

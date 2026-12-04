@@ -152,6 +152,13 @@
   .field:hover { border-color: var(--muted); }
   .field .k { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .06em; }
   .field .v { font-size: 20px; font-weight: 800; line-height: 1.3; }
+  .chip-row { scrollbar-width: none; }
+  .chip-row::-webkit-scrollbar { display: none; }
+  .mini-card { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 18px; }
+  /* 緊湊欄位（首頁單列查詢列） */
+  .field.field-sm { min-height: 52px; padding: 4px 14px; border-radius: 10px; gap: 0; }
+  .field.field-sm .k { font-size: 11px; }
+  .field.field-sm .v { font-size: 17px; }
   .swap { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; }
   .input { width: 100%; height: 46px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: 15px; }
   .input::placeholder { color: var(--muted); }

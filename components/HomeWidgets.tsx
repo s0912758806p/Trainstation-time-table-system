@@ -1,15 +1,19 @@
 'use client';
-/** 首頁右欄：下一趟行程、常用路線、會員統計（資料來自瀏覽器端訂單與偏好）。 */
+/**
+ * 首頁小元件：下一趟行程、常用路線 chips、會員統計（資料來自瀏覽器端訂單與偏好）。
+ * NextTrip compact：首頁看板下方的單列小卡（標題、一句說明、按鈕）；未加 compact 為完整卡片。
+ * FavoriteChips：放在首頁查詢列下方，點選即查詢；移除收藏在查詢結果頁的「加入常用」按鈕。
+ * MemberStats 只用在會員中心。
+ */
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { addDays, formatDateLabel, formatPrice, todayTW } from '@/lib/format';
 import { useHydrated } from '@/lib/stores/local';
 import { ensureSeeded, paxSummary, STATUS_META, useOrders } from '@/lib/stores/orders';
-import { toggleFavorite, useFavorites } from '@/lib/stores/prefs';
-import { ChevronRight, StarIcon } from './icons';
+import { useFavorites } from '@/lib/stores/prefs';
 import { Journey, TrainNo, TrainTypeBadge } from './train';
 
-export function NextTrip({ member }: { member: boolean }) {
+export function NextTrip({ member, compact = false }: { member: boolean; compact?: boolean }) {
   const hydrated = useHydrated();
   const orders = useOrders();
   useEffect(() => { if (member) ensureSeeded(); }, [member]);
@@ -19,7 +23,30 @@ export function NextTrip({ member }: { member: boolean }) {
     .sort((a, b) => (a.date + a.dep).localeCompare(b.date + b.dep))[0];
 
   // 未登入時伺服器就知道要顯示什麼，直接輸出，不用等讀取 localStorage（避免版面跳動）
-  if (member && !hydrated) return <section className="card h-[280px] animate-pulse" aria-busy="true" aria-label="下一趟行程載入中" />;
+  if (member && !hydrated) return <section className={`card animate-pulse ${compact ? 'h-[76px]' : 'h-[280px]'}`} aria-busy="true" aria-label="下一趟行程載入中" />;
+
+  if (compact) {
+    const meta = next ? STATUS_META[next.status] : null;
+    const text = !member
+      ? '登入後在這裡顯示即將出發的車票。'
+      : next
+        ? `${formatDateLabel(next.date)} ${next.dep} ${next.fromName} → ${next.toName}・${next.trainNo} 次`
+        : '目前沒有即將出發的車票。';
+    const [href, label] = !member
+      ? ['/login', '登入 / 註冊']
+      : next
+        ? [`/orders?id=${next.id}`, next.status === 'pending' ? '前往付款' : '查看車票']
+        : [`/search?from=1000&to=4400&date=${addDays(today, 1)}`, '查詢班次'];
+    return (
+      <section className="card mini-card" aria-label="下一趟行程">
+        <div className="min-w-[200px] flex-1">
+          <h2 className="flex items-center gap-2 text-[15px] font-extrabold">下一趟行程{meta && <span className={`pill ${meta.pill}`}>{meta.label}</span>}</h2>
+          <p className="num text-[13px] text-muted">{text}</p>
+        </div>
+        <Link className={`btn btn-sm ${next?.status === 'pending' ? 'btn-accent' : 'btn-ghost'}`} href={href}>{label}</Link>
+      </section>
+    );
+  }
 
   if (!member || !next) {
     return (
@@ -53,26 +80,19 @@ export function NextTrip({ member }: { member: boolean }) {
   );
 }
 
-export function Favorites({ date }: { date: string }) {
+export function FavoriteChips({ date }: { date: string }) {
   const favs = useFavorites();
   return (
-    <section className="card px-5 py-5 sm:px-6">
-      <div className="sec-head mb-1"><h2 className="h-sec">常用路線</h2><span className="text-[13px] text-muted">點選即查詢</span></div>
-      {favs.length === 0 && <p className="py-3 text-muted">在查詢結果頁按「加入常用」即可收藏路線。</p>}
-      <ul>
-        {favs.map((f) => (
-          <li key={`${f.fromId}-${f.toId}`} className="flex items-center gap-2 border-t border-line py-2 first:border-0">
-            <button type="button" className="ibtn" style={{ color: 'var(--accent)' }} aria-label={`從常用路線移除 ${f.fromName} 到 ${f.toName}`} onClick={() => toggleFavorite(f)}>
-              <StarIcon size={18} filled />
-            </button>
-            <Link href={`/search?from=${f.fromId}&to=${f.toId}&date=${date}`} className="flex flex-1 items-center justify-between gap-2 py-2 font-extrabold text-ink no-underline">
-              {f.fromName} → {f.toName}
-              <ChevronRight size={18} className="text-muted" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </section>
+    <>
+      <span className="mx-1 h-6 w-px shrink-0 bg-line" aria-hidden="true" />
+      <span className="label shrink-0">常用</span>
+      {favs.length === 0 && <span className="shrink-0 text-[13px] text-muted">在查詢結果頁按「加入常用」收藏路線</span>}
+      {favs.map((f) => (
+        <Link key={`${f.fromId}-${f.toId}`} className="chip shrink-0" href={`/search?from=${f.fromId}&to=${f.toId}&date=${date}`}>
+          {f.fromName} → {f.toName}
+        </Link>
+      ))}
+    </>
   );
 }
 
