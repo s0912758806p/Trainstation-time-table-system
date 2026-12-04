@@ -206,7 +206,7 @@ Server Components / Server Actions
 
 - **金鑰只在伺服器端**：`lib/tdx/client.ts` 與 `lib/tra/client.ts` 匯入 `server-only`，金鑰與外部資料請求都不會出現在瀏覽器。CI 不需要任何 secret：單元測試以替身取代網路，端對端測試使用 `USE_MOCK=true`。
 - **安全標頭**（`next.config.ts`）：所有回應都帶 Content-Security-Policy（只允許本站資源、`frame-ancestors 'none'`、`form-action 'self'`、`object-src 'none'`）、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin`、`Permissions-Policy`（關閉相機、麥克風、定位等）與 `Cross-Origin-Opener-Policy`；HSTS 由 Vercel 提供。CSP 的 `script-src` 保留 `'unsafe-inline'`，因為 Next.js 會輸出 inline script，改用 nonce 會讓所有頁面變成動態渲染。端對端測試會檢查這些標頭。
-- **外部 API 參數檢查**：TDX 的車站（4 位數字）、車次（1–4 位數字）、日期（YYYY-MM-DD）格式不符時不會呼叫 TDX，直接改用模擬資料，避免網址參數（例如 `../`）改寫 API 路徑。臺鐵開放資料只用格式檢查過的日期組檔名，且只跟隨 `ods.railway.gov.tw` 本站的下載連結，清單頁被竄改也不會連到其他網站。
+- **外部 API 參數檢查**：TDX 的車站（4 位數字）、車次（1–4 位數字）、日期（YYYY-MM-DD）格式不符時不會呼叫 TDX，直接改用模擬資料，避免網址參數（例如 `../`）改寫 API 路徑。臺鐵開放資料只用格式檢查過的日期組檔名，且只跟隨 `ods.railway.gov.tw` 本站的下載連結，清單頁被竄改也不會連到其他網站。看板 API `/api/board/[id]` 只接受 4 位數字的車站代碼，其他一律回 400，不會呼叫資料層。
 - **Session cookie**：`ts_session` 設定 `HttpOnly`、`SameSite=Lax`，正式環境加上 `Secure`；內容只有顯示名稱、電子郵件與訪客旗標，不是憑證。
 - **路由保護**：`proxy.ts` 會把沒有會員身分的訪客，從 `/booking`、`/orders`、`/account` 導向登入頁。
 - **防止開放式重新導向**：登入後的 `?next=` 只接受本站路徑（`lib/safeNext.ts`），會擋下外部網址、`//host`、`/\host` 與控制字元；單元測試與端對端測試都有涵蓋。
@@ -331,6 +331,7 @@ app/
     account/         會員中心
   login/             登入／註冊／訪客
   actions/session.ts 模擬登入與登出（Server Actions）
+  api/board/[id]/    車站看板資料（看板每分鐘輪詢）
   globals.css        設計 token（亮色／深色）與元件樣式
   icon.svg           網站圖示；apple-icon.png、opengraph-image.png 由 npm run screenshots 產生
 components/          TopBar、SiteChrome、SearchForm、StationPicker、ResultsList、DepartureBoard、BookingForm、OrdersView…
