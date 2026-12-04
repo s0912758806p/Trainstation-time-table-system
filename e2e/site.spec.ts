@@ -57,6 +57,17 @@ test.describe('其他頁面', () => {
     await expect(board.getByRole('button', { name: /^(往|順行|逆行)/ })).toHaveCount(0);
   });
 
+  test('車站頁可以切換車站', async ({ page }) => {
+    await page.goto('/stations/1000');
+    await expect(page.getByRole('heading', { level: 1, name: '臺北' })).toBeVisible();
+    await page.getByRole('button', { name: '切換車站：臺北' }).click();
+    const dialog = page.getByRole('dialog', { name: '選擇切換車站' });
+    await dialog.getByLabel('搜尋車站').fill('花蓮');
+    await dialog.getByRole('button', { name: /^花蓮/ }).click();
+    await expect(page).toHaveURL('/stations/7000');
+    await expect(page.getByRole('heading', { level: 1, name: '花蓮' })).toBeVisible();
+  });
+
   test('幫助中心全文搜尋', async ({ page }) => {
     await page.goto('/help');
     await page.getByRole('searchbox').fill('退票');
