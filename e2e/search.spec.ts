@@ -55,6 +55,24 @@ test.describe('查詢班次', () => {
     await expect(page.getByText('屏東').first()).toBeVisible();
   });
 
+  test('results render one row per train', async ({ page }) => {
+    await page.goto('/search?from=1000&to=4400');
+    const list = page.getByRole('region', { name: '班次列表' });
+    const total = Number((await list.getByText(/^共 \d+ 班列車$/).innerText()).match(/\d+/)![0]);
+    expect(total).toBeGreaterThan(0);
+    await expect(list.getByRole('table').getByRole('row')).toHaveCount(total + 1); // 加上標題列
+  });
+
+  test('filters sit above the list', async ({ page }) => {
+    await page.goto('/search?from=1000&to=4400');
+    await expect(page.getByRole('complementary', { name: '篩選條件' })).toHaveCount(0);
+    const list = page.getByRole('region', { name: '班次列表' });
+    const rows = list.getByRole('table').getByRole('row');
+    const before = await rows.count();
+    await page.getByRole('checkbox', { name: '只看有座位' }).check();
+    await expect.poll(() => rows.count()).toBeLessThan(before);
+  });
+
   test('查詢結果可進入車次詳情', async ({ page }) => {
     await page.goto('/search?from=1000&to=4400');
     await page.getByRole('link', { name: '停靠站與詳情' }).first().click();

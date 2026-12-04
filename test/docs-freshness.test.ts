@@ -75,3 +75,13 @@ describe('README stays in sync with the code', () => {
     for (const f of named) expect(existsSync(join(ROOT, f)), f).toBe(true);
   });
 });
+
+describe('help-center FAQ stays in sync with the board', () => {
+  it('says the departure board updates every minute', async () => {
+    const { FAQ } = await import('@/lib/faq');
+    const item = FAQ.flatMap((c) => c.items).find((i) => i.q.includes('看板多久更新'));
+    expect(item, 'FAQ entry about board updates').toBeDefined();
+    expect(item!.a).toContain('每分鐘');
+    expect(item!.a).not.toContain('每次進入頁面');
+  });
+});

@@ -34,11 +34,11 @@
 
 | 首頁：查詢班次與即將發車 | 查詢結果 |
 |---|---|
-| ![首頁，有查詢表單和臺北站即將發車看板](docs/screenshots/home.png) | ![臺北到高雄的查詢結果，左側可篩選](docs/screenshots/search.png) |
+| ![首頁，一列查詢表單下方是臺北站的翻牌發車看板](docs/screenshots/home.png) | ![臺北到高雄的查詢結果，一班一列，篩選列在上方](docs/screenshots/search.png) |
 
 | 車次詳情：停靠站與票價 | 車站資訊：發車看板、轉乘、設施 |
 |---|---|
-| ![臺北到高雄一班自強號的停靠站時間軸與各票種票價](docs/screenshots/train.png) | ![臺北站頁面，有發車看板與轉乘資訊](docs/screenshots/station.png) |
+| ![臺北到高雄一班自強號的停靠站時間軸與各票種票價](docs/screenshots/train.png) | ![臺北站頁面，兩個方向並排的翻牌看板與轉乘資訊](docs/screenshots/station.png) |
 
 | 填寫訂票資料 | 訂位成功 |
 |---|---|
@@ -65,12 +65,13 @@
 - **查時刻**
   - 輸入出發站和抵達站查詢；也可以直接輸入車次號碼。
   - 可選日期（今天起 28 天內）和出發時間。
-  - 結果可依車種、出發時段、服務篩選，也可依出發時間、行車時間或票價排序。
+  - 結果一班一列（車次、出發、抵達、行車時間、票價、座位一眼看完），可依車種、出發時段、服務篩選，也可依出發時間、行車時間或票價排序。
 - **看車次詳情**：每一站的到站和開車時間，你搭乘的區間會特別標示，並列出全票、孩童票、敬老票、愛心票的票價。
 - **訂票（模擬）**：選擇乘客人數與票種（每筆最多 6 位）、座位偏好（不指定、靠窗、靠走道）和取票聯絡人。
 - **管理訂單（模擬）**：付款、取消、退票、列印車票，也可以用訂單編號、車次或車站搜尋訂單。
-- **車站資訊**：依北部、中部、南部、東部瀏覽車站，查看兩個方向的即將發車班次、轉乘交通和站內設施。
-- **常用路線與最近查詢**：在查詢結果按「加入常用」收藏路線，首頁可一鍵再次查詢。
+- **翻牌發車看板**：首頁與車站頁的「即將發車」看板像機場一樣，每分鐘自動更新，只有變動的字會翻牌；顯示倒數分鐘，3 分鐘內的班次以綠色標示。可以按「暫停更新」，系統設定「減少動態效果」時不播放翻牌動畫、只換字。
+- **車站資訊**：用「切換車站」搜尋或依北部、中部、南部、東部挑選車站，查看兩個方向的即將發車班次、轉乘交通和站內設施。
+- **常用路線與最近查詢**：在查詢結果按「加入常用」收藏路線，首頁查詢列下方的常用路線可一鍵再次查詢；查詢結果頁的表單下方列出最近查詢。
 - **幫助中心**：常見問題分類，並可用關鍵字搜尋問題和答案。
 - **深色模式與手機版**：右上角的月亮／太陽圖示可切換深色模式；手機上會出現底部分頁列。
 
@@ -83,7 +84,7 @@
 4. 想查特定車次，切換到「依車次」，輸入車次號碼即可。
 
 ### 2. 查看停靠站
-在查詢結果點「停靠站與詳情」，就能看到這班車每一站的時間和票價。
+在查詢結果點車次號碼（停靠站與詳情），就能看到這班車每一站的時間和票價。
 
 ### 3. 訂票
 1. 在查詢結果點「訂票」，或在車次詳情點「訂這班」。
@@ -117,6 +118,9 @@
 
 **我的訂單存在哪裡？**
 只存在你目前使用的瀏覽器裡。換一台裝置、換瀏覽器、使用無痕視窗或清除瀏覽資料後，訂單就不會出現。第一次使用時，「我的訂單」會先放幾筆示範訂單。
+
+**看板多久更新一次？為什麼寫「表定」？**
+看板每分鐘自動更新一次（對齊整分鐘），只有變動的字會翻牌；分頁切到背景時暫停，回到畫面時立刻更新。沒有設定 TDX 金鑰時，資料來自臺鐵開放資料的每日時刻表，只有表定時間，沒有即時誤點與月台，所以標示「表定」；設定 TDX 金鑰後會顯示誤點。想讓畫面停住可以按「暫停更新」；系統開啟「減少動態效果」時不播放翻牌動畫。
 
 **網站顯示的是哪裡的時間？**
 一律是臺灣時間。
@@ -196,7 +200,7 @@ Server Components / Server Actions
   - **時刻表**：每天一個約 2MB 的 JSON，涵蓋今天起約兩個月。下載網址是隨機代碼，先讀[清單頁](https://ods.railway.gov.tw/tra-ods-web/ods/download/dataResource/railway_schedule/JSON/list)用檔名（`yyyyMMdd.json`）找出網址，且只接受 `ods.railway.gov.tw` 本站的下載路徑。原檔超過 Next.js 單筆 2MB 的快取上限，所以用 `unstable_cache` 快取精簡後的結果（1 小時）。車種依《鐵路時刻表資料集開發說明文件》V1.6 的 CarClass 代碼表對應。
   - **車站**：車站基本資料集，只列出今天有列車停靠的車站（排除調車場、基地與「臺北-環島」這類站）。資料集沒有車站等級，已知的站沿用模擬路網的等級。
   - **票價**：官方票價資料集約 170MB，不適合在查詢時下載。改用「鐵路里程」資料集算出兩站間的最短營業里程（Dijkstra），再套用從官方票價離線擬合的分段費率（`lib/tra/fare.ts`）。2026-12-03 對全部 57,841 組起訖站驗證：與官方成人票價的誤差中位數 0.2～0.4%，九成在 2.5% 以內；網站上仍標示為估算，官方調整票價後要重新擬合。
-  - **看板**：開放資料沒有即時動態，看板依今天的時刻表列出表定時間，狀態欄顯示「表定」、月台顯示「—」。
+  - **看板**：開放資料沒有即時動態，看板依今天的時刻表列出表定時間，標示「表定時刻」，只顯示時間、車次、車種、開往與倒數，不顯示月台與誤點（TDX 或模擬資料時，誤點列的倒數欄改顯示「晚 N 分」，看板夠寬時多一欄月台）。
 - **TDX 端點**（設定金鑰時才使用）集中在 `lib/tdx/client.ts`（`TDX_PATHS`）。路徑與回應欄位已對照 TDX 官方 Swagger（基礎服務「公共運輸-軌道 v3」，2026-12-03 查核）；v3 沒有「指定日期＋車次」的路徑，所以查單一車次是用當日時刻表加 OData `$filter`。票價依 ODFare 的車種代碼（`TrainType`）取成人一般票，查不到該車種時才用推估。**尚未用正式金鑰實際呼叫過**，取得金鑰後請先在本機確認頁尾顯示 TDX 來源。
 - **模擬時刻表是決定性的**：同一個車次永遠是同樣的車種與停靠站；座位狀態與誤點依「車次＋日期」產生。
 - **瀏覽器儲存**：訂單、最近查詢、常用路線、已讀公告存在 `localStorage`（`lib/stores`）。
@@ -206,7 +210,7 @@ Server Components / Server Actions
 
 - **金鑰只在伺服器端**：`lib/tdx/client.ts` 與 `lib/tra/client.ts` 匯入 `server-only`，金鑰與外部資料請求都不會出現在瀏覽器。CI 不需要任何 secret：單元測試以替身取代網路，端對端測試使用 `USE_MOCK=true`。
 - **安全標頭**（`next.config.ts`）：所有回應都帶 Content-Security-Policy（只允許本站資源、`frame-ancestors 'none'`、`form-action 'self'`、`object-src 'none'`）、`X-Frame-Options: DENY`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin`、`Permissions-Policy`（關閉相機、麥克風、定位等）與 `Cross-Origin-Opener-Policy`；HSTS 由 Vercel 提供。CSP 的 `script-src` 保留 `'unsafe-inline'`，因為 Next.js 會輸出 inline script，改用 nonce 會讓所有頁面變成動態渲染。端對端測試會檢查這些標頭。
-- **外部 API 參數檢查**：TDX 的車站（4 位數字）、車次（1–4 位數字）、日期（YYYY-MM-DD）格式不符時不會呼叫 TDX，直接改用模擬資料，避免網址參數（例如 `../`）改寫 API 路徑。臺鐵開放資料只用格式檢查過的日期組檔名，且只跟隨 `ods.railway.gov.tw` 本站的下載連結，清單頁被竄改也不會連到其他網站。
+- **外部 API 參數檢查**：TDX 的車站（4 位數字）、車次（1–4 位數字）、日期（YYYY-MM-DD）格式不符時不會呼叫 TDX，直接改用模擬資料，避免網址參數（例如 `../`）改寫 API 路徑。臺鐵開放資料只用格式檢查過的日期組檔名，且只跟隨 `ods.railway.gov.tw` 本站的下載連結，清單頁被竄改也不會連到其他網站。看板 API `/api/board/[id]` 只接受 4 位數字的車站代碼，其他一律回 400，不會呼叫資料層。
 - **Session cookie**：`ts_session` 設定 `HttpOnly`、`SameSite=Lax`，正式環境加上 `Secure`；內容只有顯示名稱、電子郵件與訪客旗標，不是憑證。
 - **路由保護**：`proxy.ts` 會把沒有會員身分的訪客，從 `/booking`、`/orders`、`/account` 導向登入頁。
 - **防止開放式重新導向**：登入後的 `?next=` 只接受本站路徑（`lib/safeNext.ts`），會擋下外部網址、`//host`、`/\host` 與控制字元；單元測試與端對端測試都有涵蓋。
@@ -227,10 +231,11 @@ npm run test:coverage  # 單元測試覆蓋率（lib/ 與 proxy.ts），HTML 報
 - **臺鐵開放資料**（`test/tra.test.ts`）：清單頁連結解析（拒絕外站連結與不合格日期）、CarClass 車種對應、跨午夜時刻、表定看板、轉乘站最短里程、票價估算對照官方票價。
 - **TDX 用戶端與轉換**：token 快取、`USE_MOCK`、HTTP 錯誤、路徑參數檢查、OData `$filter`、跨午夜時刻表、依車種代碼挑票價。
 - **模擬時刻表**：結果固定、查詢排序、票價、看板方向（PR #5 的回歸測試）。
+- **翻牌看板**（`test/flap.test.ts`、`test/live-board.test.ts`、`test/board-api.test.ts`）：逐字比對只標記變動的格子、倒數文字、誤點的車在預計開車前不會消失、跨午夜的分鐘數；輪詢對齊整分鐘、背景時跳過、回到前景只補抓一次、失敗保留舊資料；看板 API 拒絕不合格的車站代碼、查無車站回 404、回傳快取標頭。
 - **日期工具**：例如快速日期「週六」不會和「明天」重複。
 - **訂單**：訂單編號順序、30 分鐘付款期限、逾時取消、退票與取消、瀏覽器無法儲存時的處理。
 - **登入**：`proxy.ts` 路由保護、session 解析、登入後重新導向的安全檢查。
-- **文件同步**（`test/docs-freshness.test.ts`）：本 README 寫到的指令、環境變數、Node 版本、workflow 清單，必須和 `package.json`、`.env.example`、程式碼及 `.github/workflows/` 一致；README 沒同步更新，測試就會失敗。
+- **文件同步**（`test/docs-freshness.test.ts`）：本 README 寫到的指令、環境變數、Node 版本、workflow 清單，必須和 `package.json`、`.env.example`、程式碼及 `.github/workflows/` 一致；幫助中心「看板多久更新」的答案必須寫每分鐘更新。沒同步更新，測試就會失敗。
 
 #### 端對端測試（Playwright）
 
@@ -241,10 +246,11 @@ npm run test:e2e                  # 先建置，再以 USE_MOCK=true 在 :3100 �
 
 測試放在 `e2e/`，以臺灣時區對正式建置操作真實瀏覽器：
 
-- **查詢**（`e2e/search.spec.ts`）：車站選擇（「台」可找到「臺」）、交換起訖站、起訖站相同的錯誤、快速日期、依車次查詢、查詢結果 → 車次詳情。
+- **查詢**（`e2e/search.spec.ts`）：車站選擇（「台」可找到「臺」）、交換起訖站、起訖站相同的錯誤、快速日期、依車次查詢、查詢結果一班一列（列數等於「共 N 班」）、上方篩選列、查詢結果 → 車次詳情。
+- **翻牌看板**（`e2e/board.spec.ts`）：固定瀏覽器時間並攔截 `/api/board/[id]`，確認只翻變動的格子、減少動態時沒有動畫、暫停後不再輪詢、某方向沒有班次時的提示、螢幕閱讀器讀到完整的時間與站名、更新失敗時保留舊看板並顯示提示、伺服器改回模擬資料時不換上模擬班次、標題依資料來源標示、跨日後車次連結用新的日期、360px 手機上五個字的站名不被裁切。
 - **訂票**（`e2e/booking.spec.ts`）：未登入 → 登入 → 回到訂票頁 → 加一位乘客 → 訂票 → 付款 → 我的訂單（重新整理後仍在）→ 退票；另測表單驗證與取消待付款訂單。
-- **其他頁面**（`e2e/site.spec.ts`）：路由保護、訪客不會被來回導向、登入後不會被導向外部網站、登入表單驗證、深色模式重新整理後保留、車站看板、幫助中心搜尋、404 頁面。
-- **手機版**（`e2e/layout.mobile.spec.ts`，Pixel 7）：主要頁面沒有水平捲動，底部分頁列可切換頁面。
+- **其他頁面**（`e2e/site.spec.ts`）：路由保護、訪客不會被來回導向、登入後不會被導向外部網站、登入表單驗證、深色模式重新整理後保留、車站看板（桌面兩個方向並排）、切換車站、幫助中心搜尋、404 頁面。
+- **手機版**（`e2e/layout.mobile.spec.ts`，Pixel 7）：主要頁面沒有水平捲動，車站看板用分頁切換方向，底部分頁列可切換頁面。
 
 **無效車次頁的狀態碼是 200**：`/trains/<無效車次>` 會顯示 404 畫面並加上 `noindex`，但因為 `(site)/loading.tsx` 會先開始串流，狀態碼已送出 200。這是 Next.js 的既定行為，測試會檢查畫面與 `noindex`。
 
@@ -320,20 +326,21 @@ release ──(手動開 PR 並合併)──▶ main                            
 ```
 app/
   (site)/            有頂部選單與手機分頁列的頁面
-    page.tsx         首頁：查詢、即將發車、下一趟行程、常用路線、公告
+    page.tsx         首頁：一列查詢表單、常用路線、翻牌看板、下一趟行程
     search/          查詢結果（?from&to&date&after）
     trains/[no]/     車次詳情（?date&from&to）
     booking/         訂票表單；booking/done/[id] 訂位成功
     orders/          我的訂單
-    stations/[id]/   車站資訊
+    stations/[id]/   車站資訊（切換車站、翻牌看板、轉乘、設施）
     help/            幫助中心
     about/           關於這個作品：快速體驗、技術亮點、原始碼連結
     account/         會員中心
   login/             登入／註冊／訪客
   actions/session.ts 模擬登入與登出（Server Actions）
+  api/board/[id]/    車站看板資料（看板每分鐘輪詢）
   globals.css        設計 token（亮色／深色）與元件樣式
   icon.svg           網站圖示；apple-icon.png、opengraph-image.png 由 npm run screenshots 產生
-components/          TopBar、SiteChrome、SearchForm、StationPicker、ResultsList、DepartureBoard、BookingForm、OrdersView…
+components/          TopBar、SiteChrome、SearchForm、StationPicker、StationSwitcher、ResultsList、DepartureBoard、FlapText、BookingForm、OrdersView…
 lib/
   data/              資料存取入口（臺鐵開放資料／TDX → 模擬資料備援）
   tra/               臺鐵開放資料用戶端、資料轉換、里程與票價估算
@@ -342,6 +349,8 @@ lib/
   stores/            以 localStorage 保存的瀏覽器端資料（訂單、偏好）
   safeNext.ts        登入後重新導向的本站路徑檢查
   board.ts           發車看板工具（方向標籤）
+  flap.ts            翻牌看板的純函式（逐字比對、倒數、跨日）
+  liveBoardCore.ts、useLiveBoard.ts  看板每分鐘輪詢（核心邏輯與 React hook）
   format.ts、trainTypes.ts、types.ts、faq.ts、notices.ts、stationInfo.ts、stationMeta.ts、stops.ts
 proxy.ts             保護 /booking、/orders、/account
 test/                Vitest 單元測試
